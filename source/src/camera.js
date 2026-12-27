@@ -2,6 +2,7 @@
 import {THREE,clamp,lerp,angLerp,pathX,camera} from './core.js';
 import {heightAt} from './world.js';
 import {FX} from './fight.js';
+import * as FAT from './fatality.js';
 
 const PITCH=.3,PMIN=-.4,PMAX=1.15,ZMIN=.6,ZMAX=1.5,LOCK_R=24;
 // yaw — қарау бағыты (қаһарман соған қарай жүреді), pitch>0 — жоғарыдан төмен; sens — сезімталдық көбейткіші
@@ -37,7 +38,7 @@ function drawMark(){
 }
 
 /* ---------- кедергі: a нүктесінен b-ға дейін неше метр бос ---------- */
-function clearLength(a,b){
+export function clearLength(a,b){
   const len=a.distanceTo(b);let free=len;
   const hit=window.__occl?.(a,b);if(hit!=null&&hit<len)free=Math.max(0,hit-.35);
   // жер мен төбелер
@@ -107,7 +108,7 @@ export function updateCamera(dt,game){
       const s=-h.z,path=Math.atan2(pathX(s+10)-pathX(s),-10);
       if(Math.cos(path-cam.yaw)>.4)cam.yaw=angLerp(cam.yaw,path,ease(.9,dt));
     }
-    if(!quiz){quizSide=0;dist*=cam.zoom}
+    if(!quiz){quizSide=0;dist*=cam.zoom*FAT.mobZoom(dt)}
   }
   cam.pitch=clamp(cam.pitch,PMIN,PMAX);
   const k=cam.snap?1:ease(pull,dt);shift.lerp(want,k);cam.dist=lerp(cam.dist,dist,k);
@@ -131,6 +132,7 @@ export function updateCamera(dt,game){
   cam.off=cam.snap?off:lerp(cam.off,off,ease(6,dt));
   camera.fov=base+cam.fov;
   if(cam.off>1)camera.setViewOffset(W,H,0,cam.off,W,H);else camera.clearViewOffset();
+  FAT.view(dt,W,H,base);   // фаталити көрінісінің камерасы
   camera.updateMatrixWorld();cam.snap=false;drawMark();
 }
 

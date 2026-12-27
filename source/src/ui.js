@@ -95,7 +95,7 @@ const UI=(()=>{
     touchEl.querySelectorAll('.on').forEach(b=>b.classList.remove('on'));
   }
   function joystick(){
-    const z=el('stick','<div class="base"><i></i></div>');z.setAttribute('aria-label','Жүру джойстигі');
+    const z=el('stick','<div class="base"><i></i></div>');z.setAttribute('aria-label',T('Жүру джойстигі'));
     z.addEventListener('pointerdown',e=>{
       e.preventDefault();if(!G||stickId!==null)return;audio();
       stickId=e.pointerId;z.classList.add('on');
@@ -125,7 +125,7 @@ const UI=(()=>{
     for(const [id,m] of Object.entries(window.MAGIC||{}))if(!SPELLS.some(s=>s[0]===id))SPELLS.push([id,m.name,m.cost,m.need,m.key,m.icon]);
     for(const [id,name,cost,,key,path] of SPELLS){
       const b=el('spell s-'+id,'<svg viewBox="0 0 24 24"><path d="'+path+'"/></svg><b>'+cost+'</b><kbd>'+key+'</kbd>','button');
-      b.dataset.name=name;
+      b.dataset.name=T(name);
       // pointerdown: жүріп келе жатып басқа саусақпен де таңдалады
       const pick=()=>{if(!G||b.classList.contains('locked'))return;G.input.spell=id;sfx('click')};
       b.addEventListener('pointerdown',e=>{e.preventDefault();audio();pick()});
@@ -140,9 +140,9 @@ const UI=(()=>{
   function tutorial(){
     tutDone=true;
     const list=touch
-      ?[['Джойстик','жүру'],['Экранды сүйреу','камера'],['Екі рет түрту','жауды нысанаға алу'],['Екі саусақ','жақындату']]
-      :[['WASD','жүру'],['Сол батырма','соққы'],['Оң батырма','сиқыр'],['Shift','сырғу'],['Tab','нысанаға алу']];
-    tutEl=el('tut'+(touch?' touching':''),list.map(([k,v])=>'<span><kbd>'+k+'</kbd> '+v+'</span>').join('')+'<button type="button" aria-label="Жабу">✕</button>');
+      ?[[T('Джойстик'),T('жүру')],[T('Экранды сүйреу'),T('камера')],[T('Екі рет түрту'),T('жауды нысанаға алу')],[T('Екі саусақ'),T('жақындату')]]
+      :[['WASD',T('жүру')],[T('Сол батырма'),T('соққы')],[T('Оң батырма'),T('сиқыр')],['Shift',T('сырғу')],['Tab',T('нысанаға алу')]];
+    tutEl=el('tut'+(touch?' touching':''),list.map(([k,v])=>'<span><kbd>'+k+'</kbd> '+v+'</span>').join('')+'<button type="button" aria-label="'+T('Жабу')+'">✕</button>');
     tap(tutEl.querySelector('button'),closeTutorial);
     root.appendChild(tutEl);
     tutTimer=setTimeout(closeTutorial,12000);
@@ -166,7 +166,7 @@ const UI=(()=>{
     sel=id;
     for(const k in parts)parts[k].classList.toggle('picked',k===id);
     if(!editEl)return;
-    editEl.querySelector('.name').textContent=id?NAMES[id]:'Барлығы';
+    editEl.querySelector('.name').textContent=T(id?NAMES[id]:'Барлығы');
     const s=id?conf(id).s:Object.keys(parts).reduce((a,k)=>a+((saved[side()][k]||{}).s||1),0)/Object.keys(parts).length;
     editEl.querySelector('input').value=Math.round(s*100);
     editEl.querySelector('output').textContent=Math.round(s*100)+'%';
@@ -187,11 +187,11 @@ const UI=(()=>{
     parts.foe.classList.remove('hidden');
     spellsEl.classList.toggle('touching',touch);
     if(!touch)touchEl.classList.add('hidden');
-    if(backMode!=='run'){bar(parts.me.querySelector('.hp'),100,100);bar(parts.me.querySelector('.mana'),60,100);bar(parts.foe.querySelector('.bar'),100,100);parts.foe.querySelector('b').textContent='Жау'}
+    if(backMode!=='run'){bar(parts.me.querySelector('.hp'),100,100);bar(parts.me.querySelector('.mana'),60,100);bar(parts.foe.querySelector('.bar'),100,100);parts.foe.querySelector('b').textContent=T('Жау')}
     editEl=el('editor',
-      '<p>Керек батырманы сүйреп апар. Өлшемін өзгерту үшін оны басып, сырғытпаны жылжыт.</p>'+
+      '<p>'+T('Керек батырманы сүйреп апар. Өлшемін өзгерту үшін оны басып, сырғытпаны жылжыт.')+'</p>'+
       '<label><span class="name"></span><input type="range" min="60" max="180" step="5"><output></output></label>'+
-      '<div><button type="button" class="all">Барлығы</button><button type="button" class="reset">Қалпына келтіру</button><button type="button" class="ok">Дайын</button></div>');
+      '<div><button type="button" class="all">'+T('Барлығы')+'</button><button type="button" class="reset">'+T('Қалпына келтіру')+'</button><button type="button" class="ok">'+T('Дайын')+'</button></div>');
     editEl.querySelector('input').addEventListener('input',e=>{
       const v=e.target.value/100;
       for(const k of sel?[sel]:Object.keys(parts))conf(k).s=v;
@@ -248,13 +248,20 @@ const UI=(()=>{
       '<div class="road">'+'<em></em>'.repeat(5)+'</div><div class="streak"></div>');
     touchEl=el('touch hidden');
     stickEl=joystick();
-    touchEl.append(stickEl,...ACTIONS.map(([k,t])=>padButton(k,t)));
+    touchEl.append(stickEl,...ACTIONS.map(([k,t])=>padButton(k,T(t))));
     spellsEl=spellBar();
     layer=el('layer');
     gear=el('gear','<svg viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.500"/><circle cx="15" cy="17" r="2.500"/></svg>','button');
-    gear.setAttribute('aria-label','Баптаулар');tap(gear,()=>{sfx('click');SCREENS.settings()});
+    gear.setAttribute('aria-label',T('Баптаулар'));tap(gear,()=>{sfx('click');SCREENS.settings()});
     questEl=el('questline hidden');
     root.append(hudEl,questEl,touchEl,spellsEl,layer,gear);
+    // тіл ауысқанда тұрақты элементтерді қайта жазамыз; ашық экранды screens.js жаңартады
+    LANG.on(()=>{
+      stickEl.setAttribute('aria-label',T('Жүру джойстигі'));gear.setAttribute('aria-label',T('Баптаулар'));
+      for(const [k,t] of ACTIONS)touchEl.querySelector('.pad-'+k).textContent=T(t);
+      SPELLS.forEach((s,i)=>{spellsEl.children[i].dataset.name=T(s[1])});
+      closeTutorial();cache='';
+    });
     bindEditor();SCREENS.init();
     touch=navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches;
     addEventListener('pointerdown',e=>{if(e.pointerType==='touch')touch=true;audio()},true);
@@ -289,13 +296,14 @@ const UI=(()=>{
 
   function battle(state,question,onResolve){
     G=state;
+    const tq=LANG.q(question.raw);
     const p=el('panel',
-      '<div class="top"><span class="who">'+esc(G.boss.name)+' қалқанын сындыр</span><button type="button" class="hint"></button></div>'+
-      '<div class="body"><p class="q">'+esc(question.q)+'</p><div class="answers"></div></div>');
+      '<div class="top"><span class="who">'+esc(T('{0} қалқанын сындыр',T(G.boss.name)))+'</span><button type="button" class="hint"></button></div>'+
+      '<div class="body"><p class="q">'+esc(tq(question.q))+'</p><div class="answers"></div></div>');
     const list=p.querySelector('.answers'),hint=p.querySelector('.hint');
     let done=false,used=false;
     const buttons=question.options.map((text,i)=>{
-      const b=el('answer','<kbd>'+(i+1)+'</kbd><span>'+esc(text)+'</span>','button');
+      const b=el('answer','<kbd>'+(i+1)+'</kbd><span>'+esc(tq(text))+'</span>','button');
       tap(b,()=>{
         if(done||b.disabled)return;done=true;keys=null;
         const ok=i===question.answer;
@@ -306,7 +314,7 @@ const UI=(()=>{
       });
       list.appendChild(b);return b;
     });
-    const label=()=>{hint.textContent='50/50, қалды '+G.hints;hint.disabled=used||G.hints<1};
+    const label=()=>{hint.textContent=T('50/50, қалды {0}',G.hints);hint.disabled=used||G.hints<1};
     tap(hint,()=>{
       if(done||used||G.hints<1)return;
       used=true;G.hints--;label();sfx('scroll');
@@ -318,11 +326,11 @@ const UI=(()=>{
   function closeBattle(){if(screen==='battle')clear()}
 
   function reward(cb,note){
-    if(!note){const l=G&&G.boss?SPELLS.filter(s=>s[3]===G.boss.index+1):[];if(l.length)note='Жаңа сиқыр ашылды: '+l.map(s=>s[1].toLowerCase()+(touch?'':' ('+s[4]+')')).join(', ')}
-    const w=el('reward','<h2>Жеңіс сыйы</h2><p>'+(note?(touch?note.replace(/ \([A-Z0-9]\)/g,''):note)+'<br>':'')+'Біреуін таңда, батыр</p><div class="cards"></div>');
+    if(!note){const l=G&&G.boss?SPELLS.filter(s=>s[3]===G.boss.index+1):[];if(l.length)note=T('Жаңа сиқыр ашылды: {0}',l.map(s=>T(s[1]).toLowerCase()+(touch?'':' ('+s[4]+')')).join(', '))}
+    const w=el('reward','<h2>'+T('Жеңіс сыйы')+'</h2><p>'+(note?(touch?note.replace(/ \([A-Z0-9]\)/g,''):note)+'<br>':'')+T('Біреуін таңда, батыр')+'</p><div class="cards"></div>');
     let done=false;
     const cards=REWARDS.map(([id,path,title,text],i)=>{
-      const b=el('card c-'+id,'<svg viewBox="0 0 24 24"><path d="'+path+'"/></svg><b>'+title+'</b><span>'+text+'</span><kbd>'+(i+1)+'</kbd>','button');
+      const b=el('card c-'+id,'<svg viewBox="0 0 24 24"><path d="'+path+'"/></svg><b>'+T(title)+'</b><span>'+T(text)+'</span><kbd>'+(i+1)+'</kbd>','button');
       tap(b,()=>{if(done)return;done=true;sfx('scroll');clear();cb(id)});
       w.querySelector('.cards').appendChild(b);return b;
     });
@@ -332,25 +340,25 @@ const UI=(()=>{
   // осы ойында қателескен сұрақтар: үшеуін дұрыс жауабымен көрсетеміз
   function review(box){
     const list=PROFILE.wrong;if(!list.length){box.remove();return}
-    box.appendChild(el('','Қайталап қой','h3'));
+    box.appendChild(el('',T('Қайталап қой'),'h3'));
     const ol=el('','','ul');
-    for(const raw of list.slice(-3)){const [q,right]=raw.split('|'),li=el('','','li');li.append(el('',esc(q),'span'),el('',esc(right),'b'));ol.appendChild(li)}
+    for(const raw of list.slice(-3)){const [q,right]=raw.split('|').map(LANG.q(raw)),li=el('','','li');li.append(el('',esc(q),'span'),el('',esc(right),'b'));ol.appendChild(li)}
     box.appendChild(ol);
-    if(list.length>3)box.appendChild(el('','Тағы '+(list.length-3)+' сұрақ қателер дәптерінде','p'));
+    if(list.length>3)box.appendChild(el('',T('Тағы {0} сұрақ қателер дәптерінде',list.length-3),'p'));
   }
   function end(win,stats,again){
     release();closeTutorial();
     const total=stats.right+stats.wrong,pct=total?Math.round(stats.right*100/total):0;
     const w=el('result',
-      '<h2>'+(win?'Жеңіс!':'Әттең, құладың…')+'</h2>'+
-      '<p>'+(win?'Бес жалмауыздың бесеуі де тізе бүкті. Нағыз батыр екенсің!':'Батыр бір сүрінгенмен жолдан қайтпайды. Тұр да, қайта сынас!')+'</p>'+
-      '<dl><div><dt>Дұрыс</dt><dd class="g">'+stats.right+'</dd></div><div><dt>Қате</dt><dd class="r">'+stats.wrong+'</dd></div><div><dt>Дәлдік</dt><dd>'+pct+'%</dd></div></dl>'+
+      '<h2>'+T(win?'Жеңіс!':'Әттең, құладың…')+'</h2>'+
+      '<p>'+T(win?'Бес жалмауыздың бесеуі де тізе бүкті. Нағыз батыр екенсің!':'Батыр бір сүрінгенмен жолдан қайтпайды. Тұр да, қайта сынас!')+'</p>'+
+      '<dl><div><dt>'+T('Дұрыс')+'</dt><dd class="g">'+stats.right+'</dd></div><div><dt>'+T('Қате')+'</dt><dd class="r">'+stats.wrong+'</dd></div><div><dt>'+T('Дәлдік')+'</dt><dd>'+pct+'%</dd></div></dl>'+
       '<div class="review"></div><div class="row"></div>');
     review(w.querySelector('.review'));
     const row=w.querySelector('.row');
-    const main=el('cta',win?'Басты мәзірге':'Қайта шайқасу','button');
+    const main=el('cta',T(win?'Басты мәзірге':'Қайта шайқасу'),'button');
     tap(main,()=>{sfx('click');clear();again()});row.appendChild(main);
-    if(!win){const m=el('cta ghost','Мәзірге','button');tap(m,()=>{sfx('click');api.quit()});row.appendChild(m)}
+    if(!win){const m=el('cta ghost',T('Мәзірге'),'button');tap(m,()=>{sfx('click');api.quit()});row.appendChild(m)}
     open(win?'win':'lose',w);
     sfx(win?'win':'wrong');SCREENS.celebrate();
   }
@@ -377,13 +385,13 @@ const UI=(()=>{
     spellsEl.classList.toggle('hidden',!run);
     spellsEl.classList.toggle('touching',pads);
     if(!on)return;
-    const me=hudEl.querySelector('.me');me.querySelector('b').textContent=PROFILE.data.name||'Батыр';
+    const me=hudEl.querySelector('.me');me.querySelector('b').textContent=PROFILE.data.name||T('Батыр');
     bar(me.querySelector('.hp'),Math.ceil(h.hp),h.maxHp);
     bar(me.querySelector('.mana'),h.mana,h.maxMana);
     me.classList.toggle('low',h.hp<=h.maxHp*.3);
     const foe=hudEl.querySelector('.foe');
     foe.classList.toggle('hidden',!fight);
-    foe.querySelector('b').textContent=b.name;bar(foe.querySelector('.bar'),Math.ceil(b.hp),b.maxHp);
+    foe.querySelector('b').textContent=T(b.name);bar(foe.querySelector('.bar'),Math.ceil(b.hp),b.maxHp);
     SPELLS.forEach(([id,name,cost,need],i)=>{
       const s=spellsEl.children[i],locked=b.index<need;
       s.classList.toggle('locked',locked);
@@ -391,11 +399,11 @@ const UI=(()=>{
       s.classList.toggle('poor',!locked&&h.mana<cost);
       s.setAttribute('aria-disabled',locked);
       s.setAttribute('aria-pressed',G.input.spell===id);
-      s.setAttribute('aria-label',name+', '+cost+' мана'+(locked?', жабық':''));
+      s.setAttribute('aria-label',T('{0}, {1} мана',T(name),cost)+(locked?T(', жабық'):''));
     });
     hudEl.querySelectorAll('.road em').forEach((e,i)=>e.className=i<b.index||(i===b.index&&b.dead)?'done':i===b.index?'now':'');
     const s=hudEl.querySelector('.streak');
-    s.textContent=G.streak>1?'Қатарынан '+G.streak+'!':'';
+    s.textContent=G.streak>1?T('Қатарынан {0}!',G.streak):'';
   }
   // screens*.js үшін ортақ құралдар
   const kit={hotkeys(l){keys=l},el,esc,tap,open,clear,audio,openEditor,release,setMuted,get muted(){return muted},get touch(){return touch},get screen(){return screen},get api(){return api},get root(){return root},get G(){return G},get questEl(){return questEl}};

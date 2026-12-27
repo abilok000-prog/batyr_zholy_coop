@@ -56,7 +56,7 @@ export async function loadModels(){
   await Promise.all(Object.entries(MODELS).map(([name,b64])=>new Promise((res,rej)=>{
     const zip=b64[0]==='~', bin=atob(zip?b64.slice(1):b64); let buf=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);
     if(zip)buf=unzlibSync(buf);   // build.py сығып салған
-    if(name==='anim'){readAnims(buf);return res()}
+    if(name.startsWith('anim')){readAnims(buf);return res()}
     loader.parse(buf.buffer,'',g=>{LIB[name]=g;res()},rej);
   })));
   const seen=new Map();

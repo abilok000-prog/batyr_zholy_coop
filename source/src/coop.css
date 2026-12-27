@@ -68,3 +68,5 @@
   .is-coop .side-view{padding-top:calc(76px + var(--st))}
 }
 @media(max-height:500px) and (min-aspect-ratio:1/1){.coop-launch{margin:0 0 2px;gap:6px}}
+
+.coop-link{display:inline-block;margin:8px 0 14px;padding:12px 20px;border-radius:99px;background:var(--sun);color:var(--ink);font-weight:700;text-decoration:none}

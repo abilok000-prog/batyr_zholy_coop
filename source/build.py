@@ -11,7 +11,7 @@ def squeeze(s):
         z='~'+base64.b64encode(zlib.compress(base64.b64decode(m[2]),9)).decode();return m[1]+'="'+(z if len(z)<len(m[2])*.95 else m[2])+'"'
     return re.sub(r'(MODELS\.\w+)="([^"]+)"',f,s)
 safe=lambda s:s.replace('</script','<\\/script')
-js=''.join(f'<script>\n{safe(squeeze(p(f)))}\n</script>\n' for f in ['models.js',*sorted(str(x.relative_to(os_dir)) for x in os_dir.glob('packs/*.js')),'src/q.js','src/arms.js','src/profile.js','src/sounds.js','src/audio.js','src/ui.js','src/cloud.js','src/screens.js','src/screens-profile.js','src/screens-map.js','bundle.js'])
+js=''.join(f'<script>\n{safe(squeeze(p(f)))}\n</script>\n' for f in ['src/i18n.js','src/i18n-dict.js','src/q-ru.js','src/q-en.js','models.js',*sorted(str(x.relative_to(os_dir)) for x in os_dir.glob('packs/*.js')),'src/q.js','src/arms.js','src/profile.js','src/sounds.js','src/audio.js','src/ui.js','src/cloud.js','src/screens.js','src/screens-profile.js','src/screens-map.js','bundle.js'])
 html=f'''<!DOCTYPE html>
 <html lang="kk"><head><meta charset="utf-8"><title>Батыр жолы 3D — ЕНТ ойыны</title>
 <meta name="claude:search" content="ЕНТ-ға дайындалуға арналған үшінші жақтан көрінетін 3D экшен-ойын. Батыр дала жолымен жүріп, жауларды қылышпен және сиқырмен жеңеді, аңыздағы бес жалмауыздың қалқанын пән сұрақтарына жауап беріп сындырады.">

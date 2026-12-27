@@ -50,8 +50,8 @@ const PROFILE=(()=>{
     [{k:'right',need:10,xp:80},{k:'subject',need:5,xp:80},{k:'right',need:20,xp:140},{k:'fix',need:3,xp:80}],
     [{k:'streak',need:5,xp:80},{k:'clean',need:1,xp:100},{k:'streak',need:8,xp:140}],
     [{k:'kill',need:20,xp:40},{k:'boss',need:1,xp:100},{k:'kill',need:30,xp:50}]];
-  const questText=q=>({right:q.need+' сұраққа дұрыс жауап бер',subject:'«'+q.s+'» пәнінен '+q.need+' сұраққа дұрыс жауап бер',fix:'Қателер дәптерінен '+q.need+' қатені түзет',
-    streak:q.need+' жауапты қатарынан дұрыс тап',clean:'Бір жалмауызды қатесіз жең',kill:q.need+' жауды жең',boss:'«'+q.s+'» пәнінен бір жалмауызды жең'})[q.k];
+  const questText=q=>T({right:'{0} сұраққа дұрыс жауап бер',subject:'«{1}» пәнінен {0} сұраққа дұрыс жауап бер',fix:'Қателер дәптерінен {0} қатені түзет',
+    streak:'{0} жауапты қатарынан дұрыс тап',clean:'Бір жалмауызды қатесіз жең',kill:'{0} жауды жең',boss:'«{1}» пәнінен бір жалмауызды жең'}[q.k],q.need,q.s&&T(q.s));
   // оқу тапсырмасы — ең әлсіз пәннен, жалмауыз тапсырмасы — әлі байқалмаған пәннен
   function weakest(){const l=Object.entries(data.stats).filter(([,[,w]])=>w).sort((a,b)=>a[1][0]/(a[1][0]+a[1][1])-b[1][0]/(b[1][0]+b[1][1]));return l[0]?l[0][0]:data.last||SUBJECTS[0]}
   function untried(){const l=SUBJECTS.filter(s=>!data.bosses[s]&&s!==data.last);return l.length?l[Math.random()*l.length|0]:SUBJECTS[Math.random()*SUBJECTS.length|0]}

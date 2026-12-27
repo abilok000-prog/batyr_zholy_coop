@@ -259,3 +259,32 @@ export const healing=()=>healT>0;
 // сұрақ, жеңіліс, жаңа ойын алдында ауада қатып қалған эффект қалмасын
 export function clearVFX(){for(const p of P)p.life=0;bolts.length=0;for(const l of [booms,rings,winds,arcs,[healM,healC]])for(const o of l){o.life=0;o.m.visible=false}healT=lampT=0;lamp.intensity=0;pg.instanceCount=lg.instanceCount=0;cutTrail();trailM.visible=false;beginShapes();endShapes()}
 export const vfxStats=()=>({puffs:P.filter(p=>p.life>0).length,bolts:bolts.length});
+
+/* ---------- соққы ізі (moves.js): екі кадрдың арасы доғамен толтырылады, сондықтан 30 кадрда да тегіс; hot — қалыңдығы мен жарықтығы ---------- */
+const SN=60,sg=new THREE.BufferGeometry(),sP=new THREE.BufferAttribute(new Float32Array(SN*6),3),sU=new THREE.BufferAttribute(new Float32Array(SN*4),2),sL=Array.from({length:SN},()=>({a:new THREE.Vector3(),b:new THREE.Vector3(),age:9}));
+sP.setUsage(THREE.DynamicDrawUsage);sU.setUsage(THREE.DynamicDrawUsage);sg.setAttribute('position',sP);sg.setAttribute('uv',sU);{const ix=[];for(let i=0;i<SN-1;i++)ix.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2);sg.setIndex(ix)}
+const slashM=put(new THREE.Mesh(sg,new THREE.ShaderMaterial({...BLEND,side:THREE.DoubleSide,uniforms:{c:{value:new THREE.Vector3(1,1,1)},h:{value:1}},
+  vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:NOISE+`uniform vec3 c;uniform float h;varying vec2 u;void main(){float q=1.-u.x,in0=.12+q*.75,v=smoothstep(in0,in0+.3,u.y)*smoothstep(1.,.95,u.y),n=ns(vec2(u.y*26.,u.x*5.)),
+    a=v*pow(max(0.,u.x),.8)*(.55+.45*n),e=smoothstep(.72,.95,u.y)*smoothstep(1.,.965,u.y)*u.x;vec3 k=mix(c,vec3(1.),clamp(e*.9+(h-1.)*.2*u.x*v,0.,1.));gl_FragColor=vec4(k*(a*(.5+.25*h)+e*(.35+.45*h)),a*.45);}`})),8);
+slashM.visible=false;
+const s0=new THREE.Vector3(),s1=new THREE.Vector3(),sA=new THREE.Vector3(),sB=new THREE.Vector3(),sC=new THREE.Vector3(),sD=new THREE.Vector3(),sE=new THREE.Vector3();let sOn=false,sLife=.15;
+const swingTo=(o,p,q,k)=>{const a=p.length(),b=q.length(),w=Math.acos(clamp(p.dot(q)/(a*b||1),-1,1)),s=Math.sin(w);if(s<.05)return o.lerpVectors(p,q,k);return o.copy(p).multiplyScalar(Math.sin((1-k)*w)/s/a).addScaledVector(q,Math.sin(k*w)/s/b).multiplyScalar(a+(b-a)*k)};
+export function slash(actor,on,color,hot,dt){
+  for(const s of sL)s.age+=dt;
+  if(on&&bladeAt(actor,va,vb)){
+    vb.sub(va).multiplyScalar(.9+hot*.16).add(va);sC.copy(actor.root.position);sC.y+=1.25;va.sub(sC);vb.sub(sC);
+    const n=sOn?dt>.024?5:3:1;for(let i=1;i<=n;i++){const k=i/n,s=sL.pop();if(n>1){swingTo(s.a,s0,va,k);swingTo(s.b,s1,vb,k)}else{s.a.copy(va);s.b.copy(vb)}sE.lerpVectors(n>1?sD:sC,sC,k);s.a.add(sE);s.b.add(sE);s.age=dt*(1-k);sL.unshift(s)}
+    s0.copy(va);s1.copy(vb);sD.copy(sC);sOn=true;sLife=.11+hot*.055;slashM.material.uniforms.c.value.set(...rgb(color));slashM.material.uniforms.h.value=hot;
+  }else sOn=false;
+  let n=0;while(n<SN&&sL[n].age<sLife)n++;slashM.visible=n>1;if(n<2)return;
+  for(let i=0;i<n;i++){const s=sL[i];s.a.toArray(sP.array,i*6);s.b.toArray(sP.array,i*6+3);const k=1-s.age/sLife;sU.array.set([k,0,k,1],i*4)}
+  sg.setDrawRange(0,(n-1)*6);sP.needsUpdate=sU.needsUpdate=true;
+}
+export const cutSlash=()=>{sOn=false;for(const s of sL)s.age=9;slashM.visible=false};
+// соққы тиген нүкте: ұшқындар мен сызықтар жүз жүрген бағытпен атқылайды. p — күші 0..1
+export function impact(x,y,z,dx,dy,dz,p,c0,c1){
+  puff(GLOW,x,y,z,{life:.08+p*.04,s0:.55+p*.75,s1:.2,c0:c1,a:.8});
+  sparks(x,y,z,8+p*14|0,c0,c1,dx,dy+.12,dz,.34+p*.2,10+p*6,.14+p*.1);
+  for(let i=0;i<2+p*4;i++){const s=16+p*9;puff(SPARK,x+rnd(-.2,.2),y+rnd(-.25,.25),z+rnd(-.2,.2),{v:[dx*s*rnd(.6,1.1),(dy+rnd(-.1,.1))*s,dz*s*rnd(.6,1.1)],drag:9,life:rnd(.1,.17),s0:.14+p*.08,s1:.04,c0:0xffffff,c1})}
+}

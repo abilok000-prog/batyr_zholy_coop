@@ -7,6 +7,7 @@ import {cam,updateCamera,bindCamera} from './camera.js';
 import {applyLook,setArm,LOOKS} from './look.js';
 import {FX,makeHero,makeBoss,removeBoss,makeLevel,disposeLevel,updateFight,quizResult,idleFx,clearZones,BOSSES,makeEnemy} from './fight.js';
 import {bindCoop} from './coop.js';
+import * as FAT from './fatality.js';
 
 const G={mode:'menu',arm:'sabre',t:0,input:{left:false,right:false,up:false,down:false,jump:false,attack:false,magic:false,dash:false,pressed:{},spell:'fire'},events:[],subject:null,bossIndex:0,boss:null,hero:null,level:null,streak:0,power:0,hints:0,stats:{right:0,wrong:0,kills:0}};
 let deck=[];
@@ -139,9 +140,9 @@ function overlay(dt){
   let msg='';
   if(G.level&&G.mode==='run'&&!G.level.arena&&!G.hero.dead){
     const left=G.level.enemies.filter(e=>e.group>0&&e.state!=='dead'&&e.group+5===G.level.gate).length;
-    if(left&&-G.hero.z>G.level.gate-9)msg='Алдымен жауларды жең: '+left;
-    else if(!G.boss.dead&&G.boss.state==='sleep')msg=G.boss.name+', '+Math.max(0,Math.round(G.boss.arena.s+G.hero.z))+' м';
-  }else if(G.mode==='run'&&G.boss&&G.boss.state==='open')msg='Қалқан сынды! Соқ!  '+Math.ceil(G.boss.open)+' с';
+    if(left&&-G.hero.z>G.level.gate-9)msg=T('Алдымен жауларды жең: {0}',left);
+    else if(!G.boss.dead&&G.boss.state==='sleep')msg=T('{0}, {1} м',T(G.boss.name),Math.max(0,Math.round(G.boss.arena.s+G.hero.z)));
+  }else if(G.mode==='run'&&G.boss&&G.boss.state==='open')msg=T('Қалқан сынды! Соқ!  {0} с',Math.ceil(G.boss.open));
   if(hint.textContent!==msg)hint.textContent=msg;
 }
 
@@ -161,7 +162,7 @@ function step(dt){
   G.t+=dt;G.coop?.tick(dt);
   if(G.hero){
     if(FX.hitstop>0&&G.mode==='run'&&!G.coop){FX.hitstop-=dt;return}   // басылған батырма келесі кадрға дейін сақталады
-    else if(G.mode==='run'||G.coop?.live()){G.lock=cam.lock;updateFight(G,dt,G.t,cam.yaw)}
+    else if(G.mode==='run'||G.coop?.live()){G.lock=cam.lock;updateFight(G,FAT.slow(G,dt),G.t,cam.yaw)}
     else if(G.mode==='map')SCREENS.tick(dt);
     else if(G.mode!=='hud'&&G.mode!=='pause'){idleFx(G,dt);G.hero.actor.update(dt);const b=G.boss,a=b.actor;if(a.anim)a.anim(dt,G.t,G.hero,b.dead?9:0);else a.update(dt);for(const e of G.level.enemies)if(!e.gone&&e.actor.root.visible)e.actor.update(dt)}
     if(G.events.length)G.coop?.wake();
@@ -175,7 +176,7 @@ function frame(dt,draw=true){
   step(dt);skinTime(G.t);updateCamera(dt,G);updateGate();updateParticles(dt);
   const h=G.hero;ears.x=h?h.x:cam.look.x;ears.z=h?h.z:cam.look.z;ears.yaw=cam.yaw;
   const war=!!(G.level&&G.level.arena)&&(G.mode==='run'||G.mode==='quiz');if(war!==music){music=war;SND.battle(war)}
-  atmosphere(h?h.x:cam.look.x,h?h.z:cam.look.z,G.t,dt);
+  atmosphere(h?h.x:cam.look.x,h?h.z:cam.look.z,G.t,dt);FAT.mood(dt);
   if(draw&&!SCREENS.covered()){render();overlay(dt)}   // карта экранды толық жапса, көріністі салмаймыз
   UI.hud(G);
 }
@@ -214,4 +215,4 @@ const loading=document.getElementById('loading');
 loadModels().then(()=>{
   buildWorld();setLevel(level);UI.init({start:newGame,quit,LOOKS,sens:cam.sens,view:v=>{cam.view=v},spin:a=>{if(demo)demo.actor.root.rotation.y+=a},dress(look,arm){if(demo){applyLook(demo.actor,look);if(arm)setArm(demo.actor,arm)}}});bindCoop({G,newGame,quiz,bossDead,nextStage,heroDead,retry,quit,clearInput,step});idle();UI.showMenu();loading.remove();requestAnimationFrame(loop);
   window.__game={G,step,frame,newGame,BOSSES,cam,renderer};window.__mk=makeBoss;Object.assign(window.__game,{THREE,scene,camera,THEMES,setTheme,makeEnemy});
-}).catch(e=>{loading.textContent='Жүктеу қатесі: '+e.message;console.error(e)});
+}).catch(e=>{loading.textContent=T('Жүктеу қатесі: {0}',e.message);console.error(e)});

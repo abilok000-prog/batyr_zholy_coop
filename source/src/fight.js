@@ -7,8 +7,10 @@ import {BOSSES,makeBoss,removeBoss,hurtBoss,updateBoss,quizResult,tries} from '.
 import * as PH from './physics.js';
 import * as VX from './vfx.js';
 import {startAttack,updateAttack,updateArms,poseHero,arm} from './weapons.js';
+import {trace,squash,tickSquash,flinch} from './moves.js';
 import {EXTRA,CAP,WAIT} from './horde.js';
 import {MAGIC,updateMagic,clearMagic} from './magic.js';
+import * as FAT from './fatality.js';
 const sfx=(n,p)=>UI.sfx(n,p);
 // жау дауысы: дәу жуан, шапшаңы жіңішке
 const MOB={minion:1,rogue:1.18,brute:.7,shaman:.88}, growl=(e,n,vol=1)=>sfx(n,{x:e.x,z:e.z,vol,rate:MOB[e.kind]});
@@ -142,35 +144,39 @@ export function updateHero(G,dt,camYaw){
     let mx=Math.sin(camYaw)*f-Math.cos(camYaw)*r, mz=Math.cos(camYaw)*f+Math.sin(camYaw)*r;
     const ml=Math.hypot(mx,mz); if(ml){mx/=ml;mz/=ml}
     if(i.pressed.dash&&h.dashCd<=0){
-      h.act='dash';h.t=0;h.dur=.36;h.dashCd=.65;h.inv=Math.max(h.inv,.45);h.combo=0;
+      h.act='dash';h.buf=false;h.t=0;h.dur=.36;h.dashCd=.65;h.inv=Math.max(h.inv,.45);h.combo=0;
       h.dx=ml?mx:Math.sin(h.dir);h.dz=ml?mz:Math.cos(h.dir);h.dir=Math.atan2(h.dx,h.dz);
       a.play('Dodge_Forward',{once:true,speed:a.dur('Dodge_Forward')/.4,restart:true,fade:.05});VX.dust(h.x,h.z,7,2.5);sfx('dash');
     }
     if(i.pressed.jump&&h.y===0&&h.act!=='dash'){h.vy=8.5;h.y=.01;sfx('jump')}
-    if(i.pressed.attack){if(h.act==='atk')h.queued=true;else if(h.act===''||h.act==='hurt'&&h.t>.15)startAttack(G)}
+    // бір батырма: ауада — төбеден соғу, шапшаңдықтан соң (не соның ішінде басылса) — сырғып шалу, әйтпесе комбо
+    h.slid=h.act==='dash'?.2:Math.max(0,(h.slid||0)-dt);
+    if(h.act==='dash'){if(i.pressed.attack)h.buf=true;if(h.buf&&h.t>.2&&h.y===0){h.buf=false;startAttack(G,0,'dash')}}
+    else if(i.pressed.attack){if(h.act==='atk')h.queued=true;else if(h.act===''||h.act==='hurt'&&h.t>.15)startAttack(G,0,h.y>.35?'air':h.slid>0&&h.y===0?'dash':'')}
     else if(i.attack&&h.act==='')startAttack(G);   // басулы тұрса, қатарынан соға береді
     if(i.pressed.magic&&(h.act===''||h.act==='atk'&&h.hit))tryMagic(G);
     let speed=0;
     if(h.act==='dash'){speed=17;mx=h.dx;mz=h.dz}
     else if(h.act==='atk'){speed=updateAttack(G,h,dt,i.attack);
-      if(arm(h).free){gait=true;if(!ml)speed=0}else{mx=Math.sin(h.dir);mz=Math.cos(h.dir)}}
+      if(speed===true){speed=arm(h).free;gait=true;if(!ml)speed=0}else{mx=Math.sin(h.dir);mz=Math.cos(h.dir)}}
     else if(h.act===''&&ml){speed=7.4;h.dir=angLerp(h.dir,Math.atan2(mx,mz),1-Math.exp(-16*dt))}
     else if(h.act==='cast'&&!h.hit&&h.t>=.22){h.hit=true;castNow(G)}
-    if(h.act&&h.t>=h.dur){h.comboT=h.act==='atk'?.4:0;h.act=''}
+    if(h.act&&h.t>=h.dur){h.comboT=h.act==='atk'?arm(h).ready?1.6:.4:0;h.rest=h.act==='atk'?.22:0;h.act=''}
     if(speed){
       const ox=h.x,oz=h.z; PH.walk(h,.45,mx*speed*dt,mz*speed*dt,h.y);
       if(L.arena){const A=L.arena,d=Math.hypot(h.x-A.x,h.z-A.z);if(d>A.r){h.x=A.x+(h.x-A.x)/d*A.r;h.z=A.z+(h.z-A.z)/d*A.r}}
       else{keepWalkable(h,ox,oz); if(-h.z>L.gate){h.z=-L.gate;L.blocked=.3}}
     }
     // денелер бір-бірінен өтпейді
-    if(h.act!=='dash'&&h.y<1)for(const o of targets(G)){if(o===G.boss&&o.y>2)continue;const d=dist(h,o),m=o.radius+.55;if(d<m&&d>.01){const ox=h.x,oz=h.z;h.x=o.x+(h.x-o.x)/d*m;h.z=o.z+(h.z-o.z)/d*m;PH.pushOut(h,.45,h.y);keepWalkable(h,ox,oz)}}
+    const thru=h.act==='atk'&&h.step.thru&&h.t<h.step.dur*h.step.at*1.4;
+    if(h.act!=='dash'&&h.y<1)for(const o of targets(G)){if(o===G.boss?o.y>2:thru)continue;const d=dist(h,o),m=o.radius+.55;if(d<m&&d>.01){const ox=h.x,oz=h.z;h.x=o.x+(h.x-o.x)/d*m;h.z=o.z+(h.z-o.z)/d*m;PH.pushOut(h,.45,h.y);keepWalkable(h,ox,oz)}}
     if(h.act==='dash'&&PH.breakIn(h.x,h.z,.75,h.dx,h.dz,7))shake(.2);
-    if(h.y>0){h.vy-=24*dt;h.y+=h.vy*dt;if(h.y<=0){h.y=0;h.vy=0;VX.dust(h.x,h.z,6,2.5);sfx('land')}}
+    if(h.y>0&&!(h.act==='atk'&&h.step.air&&!h.hit)){h.vy-=24*dt;h.y+=h.vy*dt;if(h.y<=0){h.y=0;h.vy=0;VX.dust(h.x,h.z,6,2.5);sfx('land')}}
     // атып жүріп: аяғы жүрген бағытына сай (алға, артқа, бүйірге), денесі нысанаға қарап тұрады
     if(gait){const sn=Math.sin(h.dir),c=Math.cos(h.dir);a.move(GAIT,speed*(mx*sn+mz*c),speed*(mx*c-mz*sn),.15);if(speed&&(h.stepT-=dt)<=0){h.stepT=.36;sfx('step',{vol:.4})}}
     if(h.act===''){
       if(h.y>0)a.play('Jump_Full_Short',{once:true,speed:1.5});
-      else if(speed){a.play('Running_A',{speed:1.15});if((h.stepT-=dt)<=0){h.stepT=.31;sfx('step',{vol:.5})}} else a.play(G.level.combat?'Idle_Combat':'Idle');
+      else if(speed){a.play('Running_A',{speed:1.15});if((h.stepT-=dt)<=0){h.stepT=.31;sfx('step',{vol:.5})}} else a.play(G.level.combat?'Idle_Combat':'Idle',{fade:h.rest||.14});h.rest=0;
     }
   }
   a.root.position.set(h.x,h.y,h.z); a.root.rotation.y=h.dir;
@@ -205,20 +211,23 @@ export function spawnGroups(){
 export const dropMark=e=>{drop(e.mark);e.mark=null};
 // сынықтардың түсі мен түрі жаудың түріне қарай
 const GORE={minion:[['bone','chunk','bone'],[0xe6dcc0,0xcfc4a4]],rogue:[['bone','chunk','bone'],[0xe0d6ba,0x5a4a6e]],brute:[['chunk','bone','plank'],[0xe8c8b4,0x8a4a40,0x70727c]],shaman:[['chunk','bone','chunk'],[0xc8d8ee,0x6a5aa0]]};
-// ауыр соққы: жау артына қарай ұшып, құлап, қайта тұрады
+// ауыр соққы: жау артына қарай шалқалап ұшып, құлап, қайта тұрады. flat — жатуын клиптің өзі көрсетеді, тік денені қисайтпаймыз.
+// Дәу жау жерден көтерілмейді: шайқалып, кері сырғиды
 function launch(e,fx,fz,power,up){
-  const w=e.kind==='brute'?.6:1;dropMark(e);
-  e.state='air';e.t=0;e.vx=fx*power*w;e.vz=fz*power*w;e.vy=up*w;e.y=Math.max(e.y,.02);
-  if(fx||fz)e.dir=Math.atan2(-fx,-fz);e.actor.play('Hit_B',{once:true,speed:1.2,restart:true});
+  const w=e.kind==='brute'?.6:1,a=e.actor;dropMark(e);if(fx||fz)e.dir=Math.atan2(-fx,-fz);
+  if(w<1&&e.hp>0&&e.y<=0&&e.state!=='down'&&e.state!=='getup'){e.state='hurt';e.t=0;e.stunT=.8;e.vx=fx*(4+power*.8);e.vz=fz*(4+power*.8);a.play('stagger',{once:true,speed:1.25,restart:true,fade:.05});return}
+  e.state='air';e.t=0;e.vx=fx*power*w;e.vz=fz*power*w;e.vy=up*w;e.y=Math.max(e.y,.02);e.flat=true;
+  a.play('kfly',{once:true,speed:clamp(4.6/Math.max(1,e.vy),.6,1.1),restart:true,fade:.05});
 }
 // push — итеру күші, hold — орнында байлау (с), dot — у: селт еткізбейді
-export function hurtEnemy(G,e,dmg,fx,fz,heavy,{push=1,hold=0,dot=false}={}){
+export function hurtEnemy(G,e,dmg,fx,fz,heavy,{push=1,hold=0,dot=false,up=7,pow=6}={}){
   if(e.state==='dead'||G.coop?.hit(e,dmg,fx,fz,heavy,{push,hold,dot}))return;
   if(!dot)streak(G);
-  e.hp-=dmg; if(!dot&&(push>=.5||e.actor.flash<=0&&Math.random()<.35))e.actor.flash=push<.5?.05:.1; FX.text(e.x+rnd(-.35,.35),e.y+e.k.scale*2.4,e.z,String(dmg),heavy?'crit':''); if(!dot)sfx(e.kind==='shaman'?'hitflesh':'hitbone',{x:e.x,z:e.z});
+  e.hp-=dmg; if(!dot&&(push>=.5||e.actor.flash<=0&&Math.random()<.35))e.actor.flash=push<.5?.05:.075; FX.text(e.x+rnd(-.35,.35),e.y+e.k.scale*2.4,e.z,String(dmg),heavy?'crit':''); if(!dot)sfx(e.kind==='shaman'?'hitflesh':'hitbone',{x:e.x,z:e.z});
   if(e.hp<=0){
     e.hp=0;e.t=0;e.wind=null;G.stats.kills++;PROFILE.track('kill',{kind:e.kind,arm:G.arm});dropMark(e);growl(e,'mobdie');
-    if(heavy||e.state==='air'||e.state==='wind'){ // бөлшектеніп шашылады
+    if(FAT.mob(G,e,fx,fz,heavy,dot));   // әсерлі аяқтау: қалғанын fatality.js көрсетеді
+    else if(heavy||e.state==='air'||e.state==='wind'){ // бөлшектеніп шашылады
       let [kinds,cols]=GORE[e.kind];if(theme.gore)cols=theme.gore;PH.debris(e.x,e.y+1.1*e.k.scale,e.z,e.kind==='brute'?9:7,kinds,cols,fx,fz,heavy?6.5:4,5.5);
       e.actor.root.visible=false;VX.dust(e.x,e.z,6,3,0xd8d0c0);sfx('break',{x:e.x,z:e.z});
     }else{launch(e,fx,fz,5,4);sfx('stomp',{x:e.x,z:e.z})}
@@ -226,13 +235,15 @@ export function hurtEnemy(G,e,dmg,fx,fz,heavy,{push=1,hold=0,dot=false}={}){
     const h=G.hero,q=Math.random(); if(q<.4||h.hp<h.maxHp*.45)orb(G,e.x,e.z,q<.2&&h.hp>h.maxHp*.45?'mana':h.hp<h.maxHp*.8?'hp':'mana')}
   else if(!dot&&Math.random()<.5)growl(e,'mobhurt');
   if(e.hp<=0||dot||e.state==='wind')return;
+  // дене соққы бағытына серпіліп, бір сәт қысылады
+  {const p=(heavy?1:Math.min(1,dmg/12)*Math.min(1,push+.3))*(e.kind==='brute'?1.15:1);e.actor.jolt(fx,fz,.35+p*.55);squash(e.actor,(e.kind==='brute'?.12:.2)*p)}
   if(hold&&e.holdCd<=0){e.hold=hold*(e.kind==='brute'?.6:1);e.holdCd=hold+1}
-  if(heavy)launch(e,fx,fz,6,7);
-  else if(e.state==='air')e.vy=Math.max(e.vy,3.2);
+  if(heavy)launch(e,fx,fz,pow,up);
+  else if(e.state==='air'){e.vy=Math.max(e.vy,3.4);e.actor.play('kfly',{once:true,speed:.9,restart:true,fade:.08})}
   else if(e.state==='down'||e.state==='getup'){e.vx=fx*4;e.vz=fz*4}
   else{const w=(e.kind==='brute'?.3:1)*push;if(push>=1||Math.hypot(e.vx,e.vz)<4){e.vx=fx*7*w;e.vz=fz*7*w}
     // ұсақ оқтар жинала келе ғана есеңгіретеді
-    if((e.pain+=dmg)>=9&&e.kind!=='brute'&&e.state!=='windup'){e.pain=0;e.state='hurt';e.t=0;e.actor.play('Hit_B',{once:true,speed:1.5,restart:true});dropMark(e)}}
+    if((e.pain+=dmg)>=(e.kind==='brute'?30:9)&&e.state!=='windup'){e.pain=0;e.state='hurt';e.t=0;e.stunT=.38;e.actor.play(flinch(e,fx,fz),{once:true,speed:1.15,restart:true,fade:.05});dropMark(e)}}
 }
 // сиқырдың жаудағы әсері: hold — орнында қатыру (с), vx,vz — тарту не итеру (жалмауызға әсер етпейді)
 export function afflict(G,e,{hold=0,vx=0,vz=0}={}){
@@ -246,16 +257,16 @@ function tumble(e,dt){
     e.wa+=dt*6.5;e.wr+=((1.5+e.radius)-e.wr)*Math.min(1,dt*3);e.y+=((e.kind==='brute'?1.5:2.5)+Math.sin(e.t*5+e.radius)*.3-e.y)*Math.min(1,dt*3.5);
     e.x=w.x+Math.sin(e.wa)*e.wr;e.z=w.z+Math.cos(e.wa)*e.wr;e.dir+=dt*9;e.tilt+=(-.75-e.tilt)*Math.min(1,dt*5);e.vx=e.vz=0;return true}
   if(e.y>0||e.vy>0){
-    e.vy-=22*dt;e.y+=e.vy*dt;e.tilt=Math.max(-1.5,e.tilt-dt*4.5);
+    e.vy-=22*dt;e.y+=e.vy*dt;e.tilt=e.flat?e.tilt+(-.02-e.tilt)*Math.min(1,dt*12):Math.max(-1.5,e.tilt-dt*4.5);
     if(e.y<=0){e.y=0;const v=e.vy;e.vy=v<-6?-v*.3:0;VX.dust(e.x,e.z,v<-6?8:4,3);
       if(v<-6){sfx('land',{x:e.x,z:e.z});shake(e.kind==='brute'?.25:.1)}
       if(!e.vy&&e.state==='air'){e.state='down';e.t=0}}
     const q=Math.exp(-.6*dt);e.vx*=q;e.vz*=q}
   else{const q=Math.exp(-9*dt);e.vx*=q;e.vz*=q;
     if(e.state==='air'){e.state='down';e.t=0}
-    if(e.state==='dead'||e.state==='down')e.tilt+=(-1.5-e.tilt)*Math.min(1,dt*14);
-    if(e.state==='down'&&e.t>.45){e.state='getup';e.t=0;e.actor.play('Idle_Combat',{fade:.3})}
-    else if(e.state==='getup'){e.tilt+=-e.tilt*Math.min(1,dt*9);if(e.t>.4){e.tilt=0;e.state='chase';e.t=0;e.cool=Math.max(e.cool,.5)}}}
+    if(e.state==='dead'||e.state==='down')e.tilt+=((e.flat?-.02:-1.5)-e.tilt)*Math.min(1,dt*14);
+    if(e.state==='down'&&e.t>(e.flat?.25:.45)){e.state='getup';e.t=0;if(e.flat)e.actor.play('krise',{once:true,speed:2.4,fade:.12,restart:true});else e.actor.play('Idle_Combat',{fade:.3})}
+    else if(e.state==='getup'){e.tilt+=-e.tilt*Math.min(1,dt*9);if(e.t>(e.flat?.6:.4)){e.tilt=0;e.flat=false;e.state='chase';e.t=0;e.cool=Math.max(e.cool,.5)}}}
   return e.state==='air'||e.state==='down'||e.state==='getup';
 }
 // үзіліссіз соққылар саны: профильдегі тапсырмалар үшін
@@ -271,7 +282,7 @@ export function updateEnemies(G,dt){
     if(G.coop){if(G.coop.mirror(e,dt))continue;h=e.foe}   // бірлескен ойын: жауды хост есептейді, қонақ көшірмесін көрсетеді
     const k=e.k,a=e.actor,d=dist(e,h); e.t+=dt; e.cool-=dt; e.hold-=dt; e.holdCd-=dt;
     if(e.state==='hidden'){
-      if(L.arena||h.dead||-h.z<=e.group-17)continue;
+      if(L.arena||G.fat||h.dead||-h.z<=e.group-17)continue;
       // бірінші толқын бірден, келесілері алдыңғылардан бір жау қалғанда не уақыты жеткенде
       const w=L.waves2[e.group]||(L.waves2[e.group]={t:0,at:[.15],clock:-1});
       if(w.clock!==L.clock){w.clock=L.clock;w.t+=dt}
@@ -284,7 +295,7 @@ export function updateEnemies(G,dt){
       e.state='exit';e.t=0;e.dir=Math.atan2(e.door.bx-e.x,e.door.bz-e.z);a.root.visible=true;
       if(!e.order){openDoor(e.door);sfx('wood',{x:e.x,z:e.z});growl(e,'mobatk')}
       VX.dust(e.door.px,e.door.pz,4,2);continue}
-    if(e.state==='dead'){ if(e.vy||e.y>0||e.tilt){tumble(e,dt);const ox=e.x,oz=e.z;e.x+=e.vx*dt;e.z+=e.vz*dt;PH.pushOut(e,e.radius,e.y);keepWalkable(e,ox,oz)} if(e.t>2.6&&!e.gone){e.gone=true;a.remove()} dropMark(e); }
+    if(e.state==='dead'){ if(e.fat)FAT.mobStep(e,dt);else if(e.vy||e.y>0||e.tilt){tumble(e,dt);const ox=e.x,oz=e.z;e.x+=e.vx*dt;e.z+=e.vz*dt;PH.pushOut(e,e.radius,e.y);keepWalkable(e,ox,oz)} if(e.t>2.6&&!e.gone){e.gone=true;a.remove()} dropMark(e); }
     else if(e.state==='spawn'){if(e.t>1.3){e.state='chase';e.t=0}}
     else if(e.state==='exit'){ // есіктен жүгіріп шығып, жолға жеткенше түзу барады
       const D=e.door,v=Math.max(4.6,k.speed)*dt,done=Math.hypot(e.x-D.ax,e.z-D.az)>Math.hypot(D.bx-D.ax,D.bz-D.az),tx=pathX(-D.bz)+D.sd*8.6,tz=D.bz+(e.order-.5)*1.8;
@@ -321,7 +332,7 @@ export function updateEnemies(G,dt){
           else{const H=G.hero;if(Math.hypot(H.x-mx,H.z-mz)<e.mr+.55&&H.y<1.2)hurtHero(G,k.dmg,e);G.coop?.blow(e,mx,mz); if(e.kind==='brute'){VX.dust(mx,mz,9,4);VX.shock(mx,mz,2.6,0xffd0a0,0xc06a30,.35);PH.blast(mx,mz,2.4,6,1.4);sfx('stomp',{x:mx,z:mz});shake(.3)}}
         }
       }else if(e.state==='recover'){if(e.t>.55){e.state='chase';e.t=0;e.cool=rnd(1,1.9)}}
-      else if(e.state==='hurt'){if(e.t>.38){e.state='chase';e.t=0;e.cool=Math.max(e.cool,.45)}}
+      else if(e.state==='hurt'){if(e.t>(e.stunT||.38)){e.state='chase';e.t=0;e.cool=Math.max(e.cool,.45)}}
       e.x+=e.vx*dt;e.z+=e.vz*dt;
       for(const o of L.enemies){if(o===e||o.state==='dead'||o.state==='hidden'||e.y>1||o.y>1)continue;const dd=dist(e,o),m=e.radius+o.radius;if(dd<m&&dd>.01){e.x+=(e.x-o.x)/dd*(m-dd)*.5;e.z+=(e.z-o.z)/dd*(m-dd)*.5}}
       // өз тобының қақпасынан әрі кетпейді
@@ -389,21 +400,20 @@ function updateStuff(G,dt){
     if(d<.9&&!h.dead){if(o.type==='hp'){h.hp=Math.min(h.maxHp,h.hp+18);FX.text(h.x,2.8,h.z,'+18','good')}else h.mana=Math.min(h.maxMana,h.mana+25);sfx('orb');drop(o.s);return false}
     if(o.t>18){drop(o.s);return false}return true});
 }
-export function makeLevel(){tries.fill(0);PH.initPhysics();PH.resetPhysics();VX.clearVFX();VX.warm();return {enemies:spawnGroups(),zones:[],waves:[],shots:[],orbs:[],pools:[],winds:[],arms:[],waves2:{},timers:[],arena:null,gate:END,blocked:0,combat:false}}
-export function disposeLevel(G){const L=G.level;if(!L)return;clearZones(G);L.enemies.forEach(e=>{e.actor.remove();drop(e.mark)});L.orbs.forEach(o=>drop(o.s));PH.resetPhysics();VX.clearVFX()}
+export function makeLevel(){tries.fill(0);PH.initPhysics();PH.resetPhysics();VX.clearVFX();VX.cutSlash();VX.warm();return {enemies:spawnGroups(),zones:[],waves:[],shots:[],orbs:[],pools:[],winds:[],arms:[],waves2:{},timers:[],arena:null,gate:END,blocked:0,combat:false}}
+export function disposeLevel(G){const L=G.level;if(!L)return;FAT.stop();clearZones(G);L.enemies.forEach(e=>{e.actor.remove();drop(e.mark)});L.orbs.forEach(o=>drop(o.s));PH.resetPhysics();VX.clearVFX()}
 PH.PHY.sfx=sfx;
 export function updateFight(G,dt,time,camYaw){
   const L=G.level;
   L.gate=L.enemies.reduce((g,e)=>e.group>0&&e.state!=='dead'&&e.group+5<g?e.group+5:g,END);
   L.blocked=Math.max(0,L.blocked-dt);
-  updateHero(G,dt,camYaw); 
+  if(G.fat)FAT.heroStep(G,dt);else updateHero(G,dt,camYaw); 
   const h=G.hero,b=G.boss;h.actor.update(dt);
   h.chainT=Math.max(0,(h.chainT||0)-dt);
-  // жарық із — жүзі бар қаруда ғана
-  const A=arm(h),cut=h.act==='atk'&&A.trail?h.t/h.dur-h.step.at:9;
-  VX.trail(h.actor,cut>-.2&&cut<.16,A.trail?.[h.combo-1]||0,dt);
+  // фаталити кезінде жүздің ізі үзілмейді
+  if(G.fat){const c=arm(h).steps[0].c;VX.slash(h.actor,!!(G.fat.cut&&c&&G.fat.t<G.fat.E.boom),c||0xffffff,1.6,dt)}else trace(h,dt);tickSquash(dt);
   poseHero(G,dt); updateArms(G,dt);
-  updateWinds(G,dt); updateMagic(G,dt); if(G.coop)G.coop.world(dt,time);else{updateEnemies(G,dt); updateBoss(G,dt,time)} updateStuff(G,dt);
+  updateWinds(G,dt); updateMagic(G,dt); if(G.coop)G.coop.world(dt,time);else{updateEnemies(G,dt); updateBoss(G,dt,time)} updateStuff(G,dt); FAT.tick(G,dt,time);
   PH.PHY.onBreak=(x,z,kind)=>{PROFILE.track('break',{kind});if(Math.random()<.3)orb(G,x,z,h.hp<h.maxHp*.7&&Math.random()<.6?'hp':'mana')};
   PH.setMover(0,h.x,h.y,h.z,.5,dt);
   if(b.state==='sleep'||b.dead)PH.freeMover(1);else PH.setMover(1,b.x,b.y,b.z,b.radius,dt);
@@ -413,7 +423,7 @@ export function updateFight(G,dt,time,camYaw){
   if(VX.healing())VX.healAt(h.x,h.y,h.z);
   VX.updateVFX(dt);
   // сұрақ, жеңіліс, сый ашылса әлем тоқтайды: ауада қатып қалған эффектілерді өшіреміз
-  if(G.events.length)VX.clearVFX();
+  if(G.events.length){VX.clearVFX();VX.cutSlash()}
 }
 // сұрақ пен марапат кезінде де сынықтар мен жарықтар қозғала береді
-export function idleFx(G,dt){PH.updatePhysics(dt,G.hero.x,G.hero.z);VX.updateVFX(dt)}
+export function idleFx(G,dt){PH.updatePhysics(dt,G.hero.x,G.hero.z);VX.updateVFX(dt);FAT.pools(dt)}

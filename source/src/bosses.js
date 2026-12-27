@@ -4,7 +4,9 @@ import {theme,tn} from './themes.js';
 import {bossActor} from './cast.js';
 import * as PH from './physics.js';
 import * as VX from './vfx.js';
+import {squash} from './moves.js';
 import {FX,shake,dist,face,drop,dropMark,dropZone,warn,shoot,hurtHero,makeEnemy,clearZones,later,streak} from './fight.js';
+import * as FAT from './fatality.js';
 const sfx=(n,p)=>UI.sfx(n,p);
 // жалмауыздың өз дауысы: roar, atk, hurt, idle, die
 const cry=(b,n,vol=1)=>{b.voxT=rnd(2.6,4.6);sfx('b'+b.index+n,{x:b.x,z:b.z,vol})};
@@ -202,18 +204,19 @@ export function hurtBoss(G,dmg,heavy,fx,fz,{push:pk=1,hold=0,dot=false}={}){
   b.hp-=d;b.winDmg+=d;if(!dot&&w>.6)a.flash=.1;if(b.hp>0&&(heavy||Math.random()<.45*w))cry(b,'hurt'); FX.text(b.x+rnd(-.6,.6),b.height*.85+b.y,b.z,String(d),heavy?'crit':'');
   if(!dot){VX.metalHit(b.x+Math.sin(q)*b.radius+rnd(-.5,.5),rnd(1.2,b.height*.55)+b.y,b.z+Math.cos(q)*b.radius,C.hurt); sfx(b.index===2?'hitmetal':b.index===1?'hitbone':'hitflesh')}
   // дене соққы бағытына қарай серпіледі, ауыр соққыда шегінеді
-  if(!dot){a.jolt(fx,fz,heavy?1.5:.75*w); b.pain+=heavy?2:w; b.flinch+=w; if(hold)b.hold=hold*.6;
+  if(!dot){a.jolt(fx,fz,heavy?1.6+Math.min(1,dmg/40):.8*w);if(b.index<4)squash(a,heavy?.09:.035*w); b.pain+=heavy?2:w; b.flinch+=w; if(hold)b.hold=hold*.6;
   const push=heavy?[7,7,4.5,3.2,1.6][b.index]:[2.2,2.2,1.2,.8,.3][b.index]; b.kx+=fx*push*w*pk;b.kz+=fz*push*w*pk}
   if(b.hp<=0){die(G,b);return}
   if(b.winDmg>=Math.ceil(b.maxHp*CAP)){closeShield(G);return}
   if(dot||b.y>.5||b.leap)return;
   if(heavy&&b.stagCd<=0&&!b.plan?.firm){cancel(G,b);b.stagCd=[3.5,3.5,4.5,5.5,6][b.index];b.vf=b.vs=0;act(b,'stagger',.8,[],{turn:0,limp:1});b.k=1;if(a.want){a.want.stun=.6;later(G,.6,()=>calm(b))}else{say(b,'stagger',{speed:1.25,fade:.07})}VX.dust(b.x,b.z,6,3)}
-  else if(!b.plan&&b.hitCd<=0&&b.flinch>=.9){b.flinch=0;b.hitCd=1.3;b.hitT=.26;b.vf*=.2;b.vs*=.2;if(!a.want){const side=fx*Math.cos(b.dir)-fz*Math.sin(b.dir);say(b,heavy?'hitC':side>.3?'hitL':side<-.3?'hitR':Math.random()<.5?'hitA':'hitL',{speed:1.4,fade:.05})}}
+  else if(!b.plan&&(b.hitCd<=0||heavy&&b.hitCd<.7)&&b.flinch>=.9){b.flinch=0;b.hitCd=1.3;b.hitT=heavy?.4:.26;b.vf*=.2;b.vs*=.2;if(!a.want){const side=fx*Math.cos(b.dir)-fz*Math.sin(b.dir);say(b,heavy?dmg>24?'stagger':'hitC':side>.3?'hitL':side<-.3?'hitR':Math.random()<.5?'hitA':'hitB',{speed:heavy?1.7:1.3,fade:.05})}}
 }
 function die(G,b){
   const a=b.actor;cancel(G,b);b.state='dead';b.dead=true;b.deadT=0;b.leap=null;b.slide=null;G.level.arena=null;clearZones(G,true);b.shield.visible=false;a.eye=null;a.limp=true;
+  if(!FAT.begin(G,b)){   // жалғыз ойында өлімді фаталити көрінісі жүргізеді
   a.play('Death_B',{once:true,restart:true,speed:.85,fade:.1});a.jolt(0,0,0);FX.hitstop=.3;shake(1);burst(b.x,b.height*.4,b.z,tn(0xffd060),40,9,.7,5,1.2);cry(b,'die');sfx('bossfall',{x:b.x,z:b.z});
-  VX.boom(b.x,b.height*.4,b.z,b.height*.6,tn(0xffe9a0),tn(0xc06a20),.7);VX.shock(b.x,b.z,12,tn(0xfff0c0),tn(0xff9a30),.8);VX.flash(b.x,b.height*.6,b.z,tn(0xffd080),260,.7);PH.debris(b.x,b.height*.5,b.z,12,['chunk','plank','bone'],dead(b.index),0,0,8,8);PH.blast(b.x,b.z,9,9,3);
+  VX.boom(b.x,b.height*.4,b.z,b.height*.6,tn(0xffe9a0),tn(0xc06a20),.7);VX.shock(b.x,b.z,12,tn(0xfff0c0),tn(0xff9a30),.8);VX.flash(b.x,b.height*.6,b.z,tn(0xffd080),260,.7);PH.debris(b.x,b.height*.5,b.z,12,['chunk','plank','bone'],dead(b.index),0,0,8,8);PH.blast(b.x,b.z,9,9,3)}
   for(const e of G.level.enemies)if(e.group<0&&e.state!=='dead'){e.wind=null;dropMark(e);e.state='dead';e.t=0;e.actor.play('Death_C_Skeletons',{once:true,restart:true})}
 }
 // өлім: құлайды, жер сілкінеді, денесі күйіп шоққа айналады
@@ -320,8 +323,9 @@ export function updateBoss(G,dt,time){
   if(!(dt>0))return;
   b.hv=b.hv||{x:0,z:0,px:h.x,pz:h.z};const hk=1-Math.exp(-8*dt);b.hv.x+=(clamp((h.x-b.hv.px)/dt,-9,9)-b.hv.x)*hk;b.hv.z+=(clamp((h.z-b.hv.pz)/dt,-9,9)-b.hv.z)*hk;b.hv.px=h.x;b.hv.pz=h.z;
   if(G.coop?.mirrors(b)){G.coop.boss(dt);if(b.state!=='sleep'&&!b.dead)bossEffects(G,b,dt)}
+  else if(G.fat?.b===b)FAT.bossStep(G,dt);
   else if(b.dead){
-    b.deadT+=dt;b.y=Math.max(0,b.y-dt*14);dying(b,dt);
+    b.deadT+=dt;b.y=Math.max(0,b.y-dt*14);if(G.coop)FAT.coop(G,b,dt);dying(b,dt);
     if(!b.sent&&b.deadT>=2.6){b.sent=true;G.events.push({type:'bossDead'})}
   }else if(b.state==='sleep'){
     if((b.voxT-=dt)<=0&&Math.hypot(h.x-A.x,h.z-A.z)<A.r+16)cry(b,'idle');   // жақындағанда алдымен дауысы естіледі
@@ -359,7 +363,7 @@ export function updateBoss(G,dt,time){
   a.root.visible=!b.gone&&!(b.dead&&b.deadT>2.5);
   a.root.position.set(b.x,b.y+(b.spin>0?.35:0),b.z); a.root.rotation.y=b.dir+(b.spin>0?Math.sin(time*7)*.7:0); a.root.rotation.z=b.shock>0?Math.sin(time*60)*.03:b.spin>0?Math.sin(time*9)*.09:0;
   if(b.phase>1&&!b.dead)a.u.uGlow.value=Math.min(1,a.u.uGlow.value+dt*1.5);
-  if(a.anim)a.anim(dt,time,h,b.dead?b.deadT+.001:0); else a.update(dt);
+  if(a.anim)a.anim(dt,time,h,b.dead&&!G.fat?b.deadT+.001:0); else a.update(dt);
   trail(b,b.plan?.an?.hot,dt);
   const on=!b.dead&&!b.gone&&b.state==='shield'; b.shT=on?Math.min(1,b.shT+dt*2.4):b.shT; b.shHit=Math.max(0,b.shHit-dt*4); b.shield.visible=on&&b.shT>0;
   if(b.shield.visible){const r=(b.index===4?7.2:b.height*.55)*(1-(1-b.shT)**3);b.shield.position.set(b.x,b.height*.42+b.y,b.z);b.shield.scale.setScalar(Math.max(.01,r*(1+Math.sin(time*3)*.015+b.shHit*.04)));b.shield.rotation.y=time*.4;b.shield.material.opacity=.14+b.shHit*.4}

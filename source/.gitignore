@@ -1,7 +1,4 @@
 node_modules
-dl
-game.html
 bundle.js
-*.png
-*.jpg
-__pycache__
+game.html
+shots

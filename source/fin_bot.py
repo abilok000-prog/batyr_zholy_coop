@@ -6,14 +6,15 @@ import asyncio,os,sys
 from playwright.async_api import async_playwright
 BOT='''async(cfg)=>{const g=__game,G=g.G;g.newGame(cfg.sub,cfg.stage);if(!cfg.arm)cfg.arm=G.arm;G.arm=cfg.arm;const fin={n:0,ms:0},kinds={};UI.closeBattle();
  const A=__arms[cfg.arm],R=A.far?Math.min(A.range-1.5,cfg.arm==='voice'||cfg.arm==='quill'||cfg.arm==='earth'||cfg.arm==='vine'?5:7):0;   // қашықтан соғатын қару арақашықтық сақтайды
- let quiz=0,deaths=0,stuck=0,last='',maxStuck=0,attacks=new Set(),lost=0,ph=100,spells=0,peak=0,ms=0,msMax=0,steps=0,nan=0,dodgeT=0,perBoss=[0,0,0,0,0],press=0,shield=0,plans=0,was=null;
+ let rewards=0,fats=0,mobFat=0,mb=null,quiz=0,deaths=0,stuck=0,last='',maxStuck=0,attacks=new Set(),lost=0,ph=100,spells=0,peak=0,ms=0,msMax=0,steps=0,nan=0,dodgeT=0,perBoss=[0,0,0,0,0],press=0,shield=0,plans=0,was=null;
  for(let f=0;f<30*1500;f++){
-  if(G.mode==='win')break;
+  if(G.mode==='win'){rewards++;break}
+  if(G.fat&&!G.fat.cut&&G.fat.real>.6){if(!G.fat.bot){G.fat.bot=1;fats++}G.input.pressed.attack=true}
   if(G.mode==='quiz'){quiz++;const bs=[...document.querySelectorAll('.answers button')],q=document.querySelector('.panel').textContent;
     const raw=BANK[G.subject].find(r=>q.includes(r.split('|')[0])),right=raw&&raw.split('|')[1];const ok=Math.random()<cfg.acc;
     const el=bs.find(b=>{const s=b.textContent.replace(/^\\d/,'').trim();return ok?s===right:s!==right})||bs[0];el.click();
     for(let w=0;w<60&&G.mode==='quiz';w++)await new Promise(r=>setTimeout(r,50));if(G.mode==='quiz')return {err:'quiz stuck'};continue}
-  if(G.mode==='reward'){document.querySelector('.card').click();g.step(1/30);continue}
+  if(G.mode==='reward'){rewards++;document.querySelector('.card').click();g.step(1/30);continue}
   if(G.mode==='lose'){perBoss[G.bossIndex]++;if(++deaths>12)break;document.querySelector('.cta').click();g.step(1/30);continue}
   const h=G.hero,L=G.level,b=G.boss,i=G.input;i.left=i.right=i.up=i.down=i.attack=false;
   // камера бағытына тәуелсіз: yaw=PI деп аламыз
@@ -35,11 +36,11 @@ BOT='''async(cfg)=>{const g=__game,G=g.G;g.newGame(cfg.sub,cfg.stage);if(!cfg.ar
   const key=[G.bossIndex,Math.round(h.x/2),Math.round(h.z/2),L.enemies.length,Math.round(b.hp),L.enemies.reduce((a,e)=>a+e.hp,0)].join();
   if(key===last){if(++stuck>maxStuck)maxStuck=stuck}else{stuck=0;last=key}
   if(stuck>30*40)return {err:'stuck',x:h.x,z:h.z,gate:L.gate,mode:G.mode,boss:b.state,bi:G.bossIndex,en:L.enemies.filter(e=>Math.abs(e.z-h.z)<20).map(e=>[e.kind,e.state,e.x|0,e.z|0])};
-  const f4=G.bossIndex===4&&L.arena&&!b.dead;if(f4&&b.plan)kinds[b.plan.name]=1;const t0=performance.now();g.step(1/30);const t1=performance.now()-t0;if(f4){fin.n++;fin.ms+=t1}ms+=t1;steps++;if(t1>msMax)msMax=t1;
+  const f4=G.bossIndex===4&&L.arena&&!b.dead;if(f4&&b.plan)kinds[b.plan.name]=1;const t0=performance.now();g.step(1/30);const t1=performance.now()-t0;if(f4){fin.n++;fin.ms+=t1}ms+=t1;steps++;if(__fat.mb&&!mb)mobFat++;mb=__fat.mb;if(t1>msMax)msMax=t1;
   const ps=window.__phys&&__phys();if(ps)peak=Math.max(peak,ps.awake);
   if(!Number.isFinite(h.x+h.z+h.y+h.hp+b.x+b.z+b.hp+b.vf+b.vs)||L.enemies.some(e=>!Number.isFinite(e.x+e.z+e.y+e.hp)))nan++;
  }
- return {finMs:+(fin.ms/fin.n).toFixed(3),plans4:Object.keys(kinds).join(' '),mode:G.mode,boss:G.bossIndex,kills:G.stats.kills,deaths,perBoss:perBoss.join(''),quiz,sec:Math.round(steps/30),lost:Math.round(lost),near:Math.round(press/shield*100),perQuiz:+(plans/quiz).toFixed(1),stuck:Math.round(maxStuck/30),attacks:attacks.size,peak,ms:+(ms/steps).toFixed(3),msMax:+msMax.toFixed(1),nan}}'''
+ return {rewards,fats,mobFat,finMs:+(fin.ms/fin.n).toFixed(3),plans4:Object.keys(kinds).join(' '),mode:G.mode,boss:G.bossIndex,kills:G.stats.kills,deaths,perBoss:perBoss.join(''),quiz,sec:Math.round(steps/30),lost:Math.round(lost),near:Math.round(press/shield*100),perQuiz:+(plans/quiz).toFixed(1),stuck:Math.round(maxStuck/30),attacks:attacks.size,peak,ms:+(ms/steps).toFixed(3),msMax:+msMax.toFixed(1),nan}}'''
 URL='file://'+os.path.dirname(os.path.abspath(__file__))+'/game.html'
 async def one(p,sem,sub,st):
   async with sem:
@@ -49,6 +50,6 @@ async def one(p,sem,sub,st):
     await pg.goto(URL);await pg.wait_for_function('window.__game',timeout=90000)
     r=await pg.evaluate(BOT,{'arm':'','acc':float(os.environ.get('ACC','1')),'dodge':True,'sub':sub,'stage':st});print(sub,r,'errs',errs[:3],flush=True);await b.close()
 async def main():
-  sem=asyncio.Semaphore(4)
+  sem=asyncio.Semaphore(2)
   async with async_playwright() as p:await asyncio.gather(*[one(p,sem,x,int(sys.argv[2]) if len(sys.argv)>2 else 0) for x in sys.argv[1].split(',')])
 asyncio.run(main())

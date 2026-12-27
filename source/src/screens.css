@@ -369,3 +369,14 @@
   .toast{top:calc(92px + var(--st));font-size:14px;padding:5px 16px 5px 6px}
   .award .medal{width:150px;height:150px;margin-bottom:4px}.award-ok{margin-top:8px;min-height:46px}
 }
+
+/* ---------- тіл ауыстырғыш ---------- */
+.langs{display:flex;gap:2px;padding:3px;border-radius:99px;background:var(--glass);width:max-content;pointer-events:auto}
+.langs button{min-width:42px;min-height:34px;padding:0 8px;border-radius:99px;font-weight:800;font-size:13px}
+.langs button[aria-pressed=true]{background:var(--ink);color:#fff}
+.set .langs{background:#dfeafb}.set .langs button{min-width:64px;min-height:42px;font-size:15px}
+.home-bar .langs{align-self:center}
+@media(max-aspect-ratio:1/1){.home-bar{flex-wrap:wrap}.home-bar::after{content:'';order:8;flex-basis:100%;margin-top:-9px}.home-bar .langs{order:9;margin:0 auto}}
+/* ұзын орысша пән атауы сөз ортасынан бөлінбесін */
+@media(max-aspect-ratio:1/1),(max-height:500px){html[lang=ru] .home .subject .name{font-size:12px;letter-spacing:-.01em}}
+@media(max-height:500px) and (min-aspect-ratio:1/1){.home-bar{position:relative}.home-bar .langs{position:absolute;right:calc(100% + 12px);top:50%;translate:0 -50%}}

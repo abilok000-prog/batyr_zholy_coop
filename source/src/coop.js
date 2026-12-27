@@ -43,7 +43,7 @@ const lookRow=()=>LOOKS.map(g=>{const i=g.options.findIndex(o=>o.id===PROFILE.da
 const ev=(...a)=>{if(S){S.out.push({n:++S.evN,t:Math.round(now()),a,at:0});if(S.out.length>300)S.out.shift()}};
 const bytes=new TextEncoder();
 function pack(){
-  const h=G.hero,s={v:1,q:++S.seq,t:Math.round(now()),nm:PROFILE.data.name||'Батыр',lk:lookRow(),h:S.host?1:0,ep:S.ep};
+  const h=G.hero,s={v:1,q:++S.seq,t:Math.round(now()),nm:PROFILE.data.name,lk:lookRow(),h:S.host?1:0,ep:S.ep};
   if(h){
     const on=['run','pause','hud','quiz'].includes(G.mode);
     s.am=ARM_IDS.indexOf(G.arm);s.p=[r2(h.x),r2(h.y),r2(h.z),r2(h.dir),Math.ceil(h.hp),h.maxHp,(h.dead?1:0)|(on?2:0)];
@@ -94,7 +94,7 @@ function receive(id,d){
   let m=S.mates.get(id);if(!m){if(S.mates.size>=8)return;m={id,name:'',buf:[],q:-1,n:0,todo:[],off:null,at:0,actor:null,x:0,y:0,z:0,dir:0,hp:1,maxHp:1,vis:{},shown:false,layW:0,act:'',combo:0,atk:-1,arm:'sabre'};S.mates.set(id,m)}
   const q=int(d.q,0,1e9),t=num(d.t,0,1e12),at=now();if(q<=m.q)return;m.q=q;m.at=at;
   const o=at-t;m.off=m.off===null||o<m.off||o-m.off>3000?o:m.off+(o-m.off)*.01;
-  m.name=PROFILE.tidy(d.nm)||'Батыр';m.h=d.h===1;m.ep=int(d.ep,0,1e9);
+  m.name=PROFILE.tidy(d.nm);m.h=d.h===1;m.ep=int(d.ep,0,1e9);
   m.look=arr(d.lk);m.armId=ARM_IDS[int(d.am,0,99)]||'sabre';m.an=Array.isArray(d.an)?[int(d.an[0],0,1e9),!!d.an[1]]:null;
   const p=Array.isArray(d.p)?d.p:null,k=arr(d.k);
   const s={t,w:null,p:p?{x:num(p[0],-80,80),y:num(p[1],-5,30),z:num(p[2],-400,40),dir:num(p[3],-1e4,1e4),hp:num(p[4],0,1e4),max:num(p[5],1,1e4,100),fl:int(p[6],0,3),clip:readClip(d.a),act:ACT[int(k[0],0,4)],combo:int(k[1],0,4),atk:int(k[2],0,1e9)}:null};
@@ -328,8 +328,8 @@ const HOOKS={
   rise(){if(G.hero.dead)revive(null)},
   next(){if(S.host){S.ep++;return true}const w=S.w;if(w&&w.i>G.bossIndex){if(w.i===G.bossIndex+1)S.ep=w.ep;return true}S.waiting=true;return false},
   again(){S.ep++},
-  fallen(){const b=document.querySelector('.result .cta:not(.ghost)'),p=document.querySelector('.result>p');if(p)p.textContent='Бәрің құладыңдар. Осы жалмауызбен қайта шайқасасыңдар!';
-    if(!S.host&&b){const w=document.createElement('p');w.className='coop-hold';w.textContent='Хост қайта бастайды, күте тұр…';b.replaceWith(w)}}
+  fallen(){const b=document.querySelector('.result .cta:not(.ghost)'),p=document.querySelector('.result>p');if(p)p.textContent=T('Бәрің құладыңдар. Осы жалмауызбен қайта шайқасасыңдар!');
+    if(!S.host&&b){const w=document.createElement('p');w.className='coop-hold';w.textContent=T('Хост қайта бастайды, күте тұр…');b.replaceWith(w)}}
 };
 const isLive=()=>G.mode==='run'||G.mode==='pause'||G.mode==='hud';
 const place=()=>S.host?0:1+Math.max(0,S.w?S.w.pl.indexOf(S.link.me):0);
@@ -355,7 +355,7 @@ function tick(dt){
 }
 function lead(){
   S.pl=S.pl.filter(id=>S.mates.has(id));
-  for(const m of S.mates.values())if(!m.h&&S.pl.length<MAX-1&&!S.pl.includes(m.id)){S.pl.push(m.id);tell(m.name+' қосылды')}
+  for(const m of S.mates.values())if(!m.h&&S.pl.length<MAX-1&&!S.pl.includes(m.id)){S.pl.push(m.id);tell(T('{0} қосылды',nick(m.name)))}
   S.co.n=1+S.pl.length;if(!G.hero)return;
   const q=S.quiz;
   if(q&&G.mode==='quiz'){
@@ -392,6 +392,8 @@ function follow(){
 }
 
 /* ---------- экрандағы жазулар: аттары, өмірлері, хабар ---------- */
+// аты жоқ ойыншы: желіде бос келеді, әркім өз тілінде көреді
+const nick=n=>n||T('Батыр');
 const el=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;if(text)e.textContent=text;return e};
 let teamBox=null,noteBox=null,tellBox=null,tellT=0;
 const colorOf=m=>COLORS[m.id===S.boss?0:1+Math.max(0,(S.host?S.pl:S.w?.pl||[]).indexOf(m.id))];
@@ -401,15 +403,15 @@ function team(){
   for(const m of S.mates.values()){
     if(!m.actor){m.row?.remove();m.row=null;continue}
     if(!m.row){m.row=el('div','coop-mate');m.row.append(el('b',''),el('i',''));m.row.lastChild.append(el('s',''));teamBox.append(m.row)}
-    const b=m.row.firstChild,t=m.name+(m.dead?' · құлады':!m.fresh?' · байланыс жоқ':'');if(b.textContent!==t)b.textContent=t;
+    const b=m.row.firstChild,t=m.dead?T('{0} · құлады',nick(m.name)):!m.fresh?T('{0} · байланыс жоқ',nick(m.name)):nick(m.name);if(b.textContent!==t)b.textContent=t;
     b.style.color=colorOf(m);m.row.lastChild.firstChild.style.transform='scaleX('+clamp(m.hp/m.maxHp,0,1).toFixed(2)+')';m.row.classList.toggle('off',m.dead||!m.fresh)}
   let s='';const h=G.hero,host=S.mates.get(S.boss);
   if(h){
-    if(!S.host&&host&&now()-host.at>2500)s='Хостпен байланыс баяу, күте тұр…';
-    else if(G.mode==='quiz'){const left=S.host?Math.max(0,Math.ceil(QUIZ-(now()-S.quiz.t0)/1000)):S.left??QUIZ;s=S.ans?'Достарыңның жауабын күтіп тұрмыз… '+left+' с':'Бірге жауап беріңдер: '+left+' с'}
-    else if(S.waiting)s='Хост келесі қалаға бастайды, күте тұр…';
-    else if(h.dead&&isLive())s=alive().length?'Құладың! '+Math.max(1,Math.ceil(REVIVE-h.deadT))+' с кейін досыңның қасында тұрасың':'';
-    else if(G.mode==='pause')s='Бірге ойнағанда ойын тоқтамайды';
+    if(!S.host&&host&&now()-host.at>2500)s=T('Хостпен байланыс баяу, күте тұр…');
+    else if(G.mode==='quiz'){const left=S.host?Math.max(0,Math.ceil(QUIZ-(now()-S.quiz.t0)/1000)):S.left??QUIZ;s=T(S.ans?'Достарыңның жауабын күтіп тұрмыз… {0} с':'Бірге жауап беріңдер: {0} с',left)}
+    else if(S.waiting)s=T('Хост келесі қалаға бастайды, күте тұр…');
+    else if(h.dead&&isLive())s=alive().length?T('Құладың! {0} с кейін досыңның қасында тұрасың',Math.max(1,Math.ceil(REVIVE-h.deadT))):'';
+    else if(G.mode==='pause')s=T('Бірге ойнағанда ойын тоқтамайды');
   }
   if(noteBox.textContent!==s)noteBox.textContent=s;
 }
@@ -419,7 +421,7 @@ function draw(){
   for(const m of S.mates.values()){
     if(!m.actor)continue;
     if(!m.tag){m.tag=el('div','coop-tag');m.tag.append(el('b',''));layer.appendChild(m.tag)}
-    const t=m.tag;if(t.firstChild.textContent!==m.name){t.firstChild.textContent=m.name}t.style.color=colorOf(m);
+    const t=m.tag;if(t.firstChild.textContent!==nick(m.name)){t.firstChild.textContent=nick(m.name)}t.style.color=colorOf(m);
     V.set(m.x,m.y+(m.dead?1:2.75),m.z).project(camera);const on=V.z<1&&Math.abs(V.x)<1.1&&G.mode!=='map';
     t.style.opacity=on?m.dead?.6:1:0;if(on)t.style.translate=(V.x+1)/2*innerWidth+'px '+(1-V.y)/2*innerHeight+'px';
   }
@@ -436,7 +438,7 @@ async function join(code,host){
   S.link=link;S.born=now();
   link.onstate=(id,d)=>{if(S===mine)receive(id,d)};
   link.onpeers=ids=>{if(S!==mine)return;for(const m of [...S.mates.values()])if(!ids.includes(m.id)){const known=active(m);hideMate(m);S.mates.delete(m.id);
-    if(m.id===S.boss){close('left');return}if(known)tell(m.name+' шықты')}};
+    if(m.id===S.boss){close('left');return}if(known)tell(T('{0} шықты',nick(m.name)))}};
   link.ondown=why=>{if(S===mine)close(why==='lost'?'lost':'fail')};
   G.coop=S.co=Object.create(HOOKS,{n:{value:1,writable:true},heroes:{value:[],writable:true}});
 }
@@ -463,49 +465,51 @@ function close(why){
 /* ---------- терезелер ---------- */
 let page=null;
 function field(label,input){const l=el('label','coop-field');l.append(el('span','',label),input);return l}
-function sheet(title){const b=SCREENS.sheet('coop',title,()=>{page=null;close();SCREENS.home()});b.classList.add('coop-body');return b}
-const showErr=(b,t)=>{b.querySelector('.coop-err')?.remove();if(t){const e=el('p','warn coop-err',t);e.setAttribute('role','alert');b.prepend(e)}};
+function sheet(title){const b=SCREENS.sheet('coop',T(title),()=>{page=null;close();SCREENS.home()});b.classList.add('coop-body');return b}
+const showErr=(b,t)=>{b.querySelector('.coop-err')?.remove();if(t){const e=el('p','warn coop-err',T(t));e.setAttribute('role','alert');b.prepend(e)}};
 function lobby(err){
   page=null;const {button}=SCREENS,b=sheet('Достармен ойнау'),name=el('input','coop-name'),code=el('input','coop-code');
-  Object.assign(name,{maxLength:20,value:PROFILE.data.name,placeholder:'Мысалы, Айдана',autocomplete:'off'});
-  Object.assign(code,{maxLength:8,placeholder:'КОД',autocomplete:'off',spellcheck:false});code.setAttribute('aria-label','Топ коды, төрт әріп');
+  Object.assign(name,{maxLength:20,value:PROFILE.data.name,placeholder:T('Мысалы, Айдана'),autocomplete:'off'});
+  Object.assign(code,{maxLength:8,placeholder:T('КОД'),autocomplete:'off',spellcheck:false});code.setAttribute('aria-label',T('Топ коды, төрт әріп'));
   code.addEventListener('input',()=>{const v=tidyCode(code.value);if(v!==code.value)code.value=v;go.disabled=v.length<4});
   const save=()=>{const n=PROFILE.tidy(name.value);if(n&&n!==PROFILE.data.name){PROFILE.data.name=n;PROFILE.data.asked=true;PROFILE.save()}};
   let busy=false;
-  const run=async(btn,fn)=>{if(busy)return;busy=true;save();showErr(b,'');const t=btn.textContent;btn.textContent='Қосылып жатыр…';make.disabled=true;go.disabled=true;
+  const run=async(btn,fn)=>{if(busy)return;busy=true;save();showErr(b,'');const t=btn.textContent;btn.textContent=T('Қосылып жатыр…');make.disabled=true;go.disabled=true;
     try{await fn();if(S)room()}catch(e){if(b.isConnected)showErr(b,WHY[e.code]||WHY.fail)}
     busy=false;btn.textContent=t;make.disabled=false;go.disabled=tidyCode(code.value).length<4};
-  const make=button('cta',x=>run(x,create),'Топ құру'),go=button('cta',x=>run(x,()=>join(tidyCode(code.value),false)),'Қосылу');go.disabled=true;
+  const make=button('cta',x=>run(x,create),T('Топ құру')),go=button('cta',x=>run(x,()=>join(tidyCode(code.value),false)),T('Қосылу'));go.disabled=true;
   code.addEventListener('keydown',e=>{if(e.key==='Enter'&&!go.disabled)go.click()});
   const join1=el('div','coop-row');join1.append(code,go);
   const c1=el('section','coop-card'),c2=el('section','coop-card'),where=el('p','fine');
-  c1.append(el('h3','','Жаңа топ'),el('p','','Топ құрып, шыққан кодты достарыңа айт.'),make);c2.append(el('h3','','Досыңның тобы'),el('p','','Досың айтқан төрт әріпті жаз.'),join1);
-  b.append(el('p','coop-lead','Төрт ойыншыға дейін жауларды да, жалмауызды да бірге жеңесіңдер.'),field('Атың',name),c1,c2,where);
+  c1.append(el('h3','',T('Жаңа топ')),el('p','',T('Топ құрып, шыққан кодты достарыңа айт.')),make);c2.append(el('h3','',T('Досыңның тобы')),el('p','',T('Досың айтқан төрт әріпті жаз.')),join1);
+  b.append(el('p','coop-lead',T('Төрт ойыншыға дейін жауларды да, жалмауызды да бірге жеңесіңдер.')),field(T('Атың'),name),c1,c2,where);
   if(err)showErr(b,err);
-  linkKind().then(k=>{where.textContent=k==='local'?(window.claude?'Интернет арқылы қосылу бұл жерде ашылмады (Claude-қа кіру керек болуы мүмкін). ':'')+'Назар аудар: қазір топ тек осы компьютердегі екі терезе арасында жұмыс істейді.':k==='none'?'Бұл браузерде бірге ойнау жұмыс істемейді.':''});
+  linkKind().then(k=>{where.textContent=k==='local'?(window.claude?T('Интернет арқылы қосылу бұл жерде ашылмады (Claude-қа кіру керек болуы мүмкін).')+' ':'')+T('Назар аудар: қазір топ тек осы компьютердегі екі терезе арасында жұмыс істейді.'):k==='none'?T('Бұл браузерде бірге ойнау жұмыс істемейді.'):'';
+    // ойынның өз сервері: топ сол бетте аккаунтсыз ашылады
+    if(k!=='ws'&&k!=='room'&&!window.BATYR_WS){const a=el('a','coop-link',T('Бірге ойнау бетін ашу'));a.href='https://batyr-joly-coop.onrender.com/';a.target='_blank';a.rel='noopener';where.before(el('p','coop-lead',T('Достармен интернет арқылы осы бетте ойнай аласың:')),a)}});
 }
 function room(){
-  const {button,h,medal,home}=SCREENS,b=sheet(S.host?'Сенің тобың':'Топ'),big=el('div','coop-big',S.code),list=el('ul','people coop-people'),foot=el('div','set-row coop-go'),pick=el('div','options');big.setAttribute('aria-label','Топ коды '+[...S.code].join(' '));
-  const card=el('section','coop-card coop-top');card.append(el('p','',S.host?'Достарыңа осы кодты айт':'Топ коды'),big);
+  const {button,h,medal,home}=SCREENS,b=sheet(S.host?'Сенің тобың':'Топ'),big=el('div','coop-big',S.code),list=el('ul','people coop-people'),foot=el('div','set-row coop-go'),pick=el('div','options');big.setAttribute('aria-label',T('Топ коды {0}',[...S.code].join(' ')));
+  const card=el('section','coop-card coop-top');card.append(el('p','',T(S.host?'Достарыңа осы кодты айт':'Топ коды')),big);
   b.append(card,el('h3','coop-h'),list);const count=b.querySelector('.coop-h');
   if(S.host){
-    b.append(el('h3','','Пәнді таңда'),pick,foot);
+    b.append(el('h3','',T('Пәнді таңда')),pick,foot);
     const start=from=>{const {subject}=S;page=null;UI.kit.clear();api.newGame(subject,from)};
     const mark=()=>{for(const o of pick.children)o.setAttribute('aria-pressed',o.dataset.s===S.subject);S.stage=PROFILE.data.stage[S.subject]||0;
-      foot.replaceChildren(button('cta',()=>start(S.stage),S.stage?'Жалғастыру: '+PROFILE.CITIES[S.stage]:'Бастау'),...(S.stage?[button('plain',()=>start(0),'Басынан')]:[]))};
-    for(const s of PROFILE.SUBJECTS){const o=button('option coop-sub',()=>{S.subject=s;mark()},medal(ARMS[s].icon),h('span','',s));o.dataset.s=s;pick.append(o)}
+      foot.replaceChildren(button('cta',()=>start(S.stage),S.stage?T('Жалғастыру: {0}',T(PROFILE.CITIES[S.stage])):T('Бастау')),...(S.stage?[button('plain',()=>start(0),T('Басынан'))]:[]))};
+    for(const s of PROFILE.SUBJECTS){const o=button('option coop-sub',()=>{S.subject=s;mark()},medal(ARMS[s].icon),h('span','',T(s)));o.dataset.s=s;pick.append(o)}
     mark();
-  }else{foot.append(el('p','coop-wait','Хост пәнді таңдап, ойынды бастайды. Күте тұр…'));b.append(foot)}
-  b.append(button('plain coop-exit',()=>{page=null;close();home()},'Топтан шығу'));
+  }else{foot.append(el('p','coop-wait',T('Хост пәнді таңдап, ойынды бастайды. Күте тұр…')));b.append(foot)}
+  b.append(button('plain coop-exit',()=>{page=null;close();home()},T('Топтан шығу')));
   let key='';page=()=>{
     if(!S||!b.isConnected){page=null;return}
-    const ids=S.host?S.pl:S.w?.pl||[],l=[[S.host,PROFILE.data.name||'Батыр',true]];
-    if(!S.host){const m=S.mates.get(S.boss);if(m)l.unshift([true,m.name,false])}
-    for(const id of ids){const m=S.mates.get(id);if(m)l.push([false,m.name,false])}
+    const ids=S.host?S.pl:S.w?.pl||[],l=[[S.host,nick(PROFILE.data.name),true]];
+    if(!S.host){const m=S.mates.get(S.boss);if(m)l.unshift([true,nick(m.name),false])}
+    for(const id of ids){const m=S.mates.get(id);if(m)l.push([false,nick(m.name),false])}
     const sub=S.host?'':S.w?.s||'',k=JSON.stringify([l,sub]);if(k===key)return;key=k;
-    count.textContent='Ойыншылар: '+l.length+' / '+MAX;
-    list.replaceChildren(...l.map(([host,n,me],i)=>{const li=el('li','coop-person'+(me?' mine':'')),d=el('i','');d.style.background=COLORS[i];li.append(d,el('b','',n),el('span','',[host&&'хост',me&&'сен'].filter(Boolean).join(', ')));return li}));
-    if(!S.host)b.querySelector('.coop-wait').textContent=sub?'Пән: '+sub+'. Хост ойынды бастағанша күте тұр…':'Хост пәнді таңдап, ойынды бастайды. Күте тұр…';
+    count.textContent=T('Ойыншылар: {0} / {1}',l.length,MAX);
+    list.replaceChildren(...l.map(([host,n,me],i)=>{const li=el('li','coop-person'+(me?' mine':'')),d=el('i','');d.style.background=COLORS[i];li.append(d,el('b','',n),el('span','',[host&&T('хост'),me&&T('сен')].filter(Boolean).join(', ')));return li}));
+    if(!S.host)b.querySelector('.coop-wait').textContent=sub?T('Пән: {0}. Хост ойынды бастағанша күте тұр…',T(sub)):T('Хост пәнді таңдап, ойынды бастайды. Күте тұр…');
   };
   page();
 }
@@ -515,7 +519,7 @@ export function bindCoop(a){
   // басты мәзірдегі батырма: «Бастау» панелінің үстінде
   const menu=SCREENS.menu;
   SCREENS.menu=()=>{menu();const l=document.querySelector('.home .launch');if(!l)return;const w=el('div','coop-launch');l.replaceWith(w);
-    const b=SCREENS.button('coop-open',()=>lobby(),SCREENS.icon('people'),SCREENS.h('span','',SCREENS.h('b','','Достармен ойнау'),SCREENS.h('small','','Төртеуге дейін бірге')));w.append(b,l)};
+    const b=SCREENS.button('coop-open',()=>lobby(),SCREENS.icon('people'),SCREENS.h('span','',SCREENS.h('b','',T('Достармен ойнау')),SCREENS.h('small','',T('Төртеуге дейін бірге'))));w.append(b,l)};
   setInterval(()=>{page?.();
     // бет жасырылғанда браузер кадр бермейді: хост әлемді таймермен жүргізеді, достары тоқтап қалмайды
     if(!S||!S.link||!document.hidden)return;let left=Math.min(1.2,(now()-lastTick)/1000);if(left<.05)return;while(left>.001){api.step(Math.min(.033,left));left-=.033}
