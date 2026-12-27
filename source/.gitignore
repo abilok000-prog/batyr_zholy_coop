@@ -1,0 +1,7 @@
+node_modules
+dl
+game.html
+bundle.js
+*.png
+*.jpg
+__pycache__

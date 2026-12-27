@@ -1,0 +1,70 @@
+/* Достармен ойнау: топ терезесі мен ойын үстіндегі жазулар */
+.is-coop{pointer-events:auto;overflow:auto;overscroll-behavior:contain}
+.coop-launch{grid-area:launch;align-self:end;justify-self:center;width:min(470px,100%);margin:16px 0;display:flex;flex-direction:column;gap:12px}
+.coop-launch .launch{width:100%;margin:0}
+.coop-launch .launch .medal.big{margin-top:-14px}
+.coop-open{position:relative;display:flex;align-items:center;justify-content:center;gap:14px;min-height:64px;padding:8px 24px;border-radius:99px;background:#0b5aa6;color:#fff;text-align:left;box-shadow:0 4px 0 #083d72,0 10px 22px rgba(15,35,80,.25)}
+.coop-open:hover{background:#0a4f92}
+.coop-open:active{translate:0 3px;box-shadow:0 1px 0 #083d72}
+.coop-open .ic{font-size:24px}
+.coop-open b{display:block;font-weight:800;font-size:20px;line-height:1.15}
+.coop-open small{display:block;font-size:14px;font-weight:500}
+.coop-body>*+*{margin-top:14px}
+.coop-body h3{font-size:18px;font-weight:800}
+.coop-lead{font-size:16px;line-height:1.45}
+.coop-field{display:flex;align-items:center;gap:12px;font-weight:700;font-size:16px}
+.coop-name,.coop-code{height:52px;min-width:0;padding:0 16px;border:2px solid #b8cdea;border-radius:16px;background:#fff;font-weight:700;font-size:18px;pointer-events:auto;-webkit-user-select:text;user-select:text}
+.coop-name{flex:1}
+.coop-code{flex:1 1 140px;width:140px;text-align:center;font-weight:800;font-size:28px;letter-spacing:.18em;text-transform:uppercase}
+.coop-code::placeholder,.coop-name::placeholder{color:#64739b;font-weight:500}
+.coop-card{padding:16px 18px;border-radius:24px;background:rgba(255,255,255,.78)}
+.coop-card p{margin:4px 0 12px;font-size:15px;line-height:1.4;color:var(--ink2)}
+.coop-row{display:flex;flex-wrap:wrap;gap:10px}
+.coop-body .cta:disabled{background:#dbe3f0;color:var(--ink2);box-shadow:none}
+.coop-top{text-align:center}
+.coop-top p{margin:0;font-size:16px}
+.coop-big{font:900 64px/1.1 var(--font);letter-spacing:.16em;margin-right:-.16em;-webkit-user-select:text;user-select:text}
+.coop-person{display:flex;align-items:center;gap:12px;min-height:50px;padding:6px 20px 6px 14px;margin-bottom:6px;border-radius:99px;background:rgba(255,255,255,.78)}
+.coop-person.mine{background:#ffe9ad}
+.coop-person i{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(15,35,80,.35)}
+.coop-person b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:18px}
+.coop-person span{font-weight:600;font-size:15px;color:var(--ink2)}
+.coop-sub .medal{width:34px;height:34px}
+.coop-go:has(.cta){position:sticky;bottom:-8px;z-index:1;margin-bottom:6px;padding:10px 12px 12px;border-radius:28px;background:var(--solid);box-shadow:0 -2px 16px rgba(15,35,80,.14)}
+.coop-go .cta{flex:1}
+.coop-wait,.coop-hold{font-weight:700;font-size:17px;line-height:1.4}
+
+.coop-team{position:absolute;left:calc(12px + var(--sl));top:calc(168px + var(--st));width:190px;display:grid;gap:7px;color:#fff}
+.spells.touching~.coop-team{top:calc(84px + var(--st))}
+.coop-mate b{display:block;font:700 14px/1.25 var(--font);text-shadow:var(--drop);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px 2px}
+.coop-mate i{display:block;height:9px;border-radius:9px;background:var(--deep);overflow:hidden}
+.coop-mate s{display:block;height:100%;border-radius:9px;background:linear-gradient(#5df59a,#1fcf67);transform-origin:left;transition:transform .25s}
+.coop-mate.off{opacity:.65}
+.coop-note,.coop-tell{position:absolute;left:50%;translate:-50% 0;width:max-content;max-width:calc(100% - 24px);padding:9px 20px;border-radius:99px;background:var(--solid);color:var(--ink);font-weight:700;font-size:17px;line-height:1.3;text-align:center;box-shadow:0 6px 22px rgba(15,35,80,.3)}
+.coop-note{top:calc(136px + var(--st));z-index:3}
+.coop-note:empty{display:none}
+.coop-tell{top:calc(184px + var(--st));z-index:3}
+.coop-tag{position:absolute;left:0;top:0;white-space:nowrap}
+.coop-tag b{display:block;translate:-50% -100%;font:800 17px/1.2 var(--font);text-shadow:var(--drop)}
+
+@media(max-width:600px) and (orientation:portrait){
+  .spells.touching~.coop-team{top:calc(166px + var(--st));width:140px}
+  .coop-note{top:calc(282px + var(--st));font-size:15px}
+  .coop-field{flex-direction:column;align-items:stretch;gap:6px}.coop-name{flex:none}
+  .coop-big{font-size:52px}
+}
+@media(max-height:500px){
+  .coop-note{top:calc(104px + var(--st));font-size:14px;padding:6px 14px}
+  .coop-tell{top:calc(142px + var(--st));font-size:14px}
+  .coop-team{top:calc(150px + var(--st));width:150px}
+  .spells.touching~.coop-team{top:calc(100px + var(--st))}
+  .coop-go:has(.cta){position:static;padding:0;background:none;box-shadow:none}.coop-big{font-size:44px}
+  .coop-open{min-height:48px}.coop-open small{display:none}
+}
+/* тік экранда мәзір бағана болып тізіледі: батырма пәндердің үстінде тұрады */
+@media(max-aspect-ratio:1/1){
+  .coop-launch{display:contents}
+  .coop-open{order:-1;z-index:1;min-height:56px;margin-bottom:10px}
+  .is-coop .side-view{padding-top:calc(76px + var(--st))}
+}
+@media(max-height:500px) and (min-aspect-ratio:1/1){.coop-launch{margin:0 0 2px;gap:6px}}

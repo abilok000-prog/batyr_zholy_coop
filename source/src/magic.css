@@ -1,0 +1,29 @@
+/* сиқыр панелі — он батырма: компьютерде бір қатар, сенсорда тор; таңдалғанның аты көрініп тұрады */
+.spells{gap:5px}
+.spell{width:48px;height:48px;border-radius:15px}
+.spell svg{left:11px;top:4px;width:26px;height:26px}
+.spell.locked::after{left:17px;top:18px}.spell.locked::before{left:19px;top:10px}
+.spells:not(.touching) .spell:nth-child(5){margin-left:8px}
+.spell kbd{font-size:12px}
+.s-drain svg{fill:#ff6078}.s-ice svg{fill:#9ae0ff}.s-chains svg{fill:#c394ff}.s-hole svg{fill:#d880ff}.s-spirits svg{fill:#70ffc0}.s-meteor svg{fill:#ff9a4a}
+.spell.sel.s-drain svg{fill:#d0103a}.spell.sel.s-ice svg{fill:#0a7ac0}.spell.sel.s-chains svg{fill:#6a28c0}.spell.sel.s-hole svg{fill:#7a18a8}.spell.sel.s-spirits svg{fill:#0a8a62}.spell.sel.s-meteor svg{fill:#d85a08}
+.spell.sel:not(.locked)::after{content:attr(data-name);position:absolute;left:50%;translate:-50% 0;top:calc(100% + 8px);white-space:nowrap;padding:3px 10px;border-radius:99px;background:var(--deep);color:#fff;font:700 13px/18px var(--font);pointer-events:none}
+.spells.touching{display:grid;grid-template-columns:repeat(2,48px);gap:7px}
+.touching .spell.sel:not(.locked)::after{left:auto;right:calc(100% + 8px);top:14px;translate:none}
+.touching .spell.sel:nth-child(even):not(.locked)::after{right:calc(200% + 15px)}
+/* тар терезеде панель ортадағы жазуға тірелмейді */
+@media(min-width:701px) and (max-width:1320px) and (min-height:501px){.gatehint{top:calc(182px + env(safe-area-inset-top,0px))}}
+@media(max-width:700px){
+  .spells:not(.touching){display:grid;grid-template-columns:repeat(5,48px);top:calc(112px + var(--st))}
+  .spells:not(.touching) .spell:nth-child(5){margin-left:0}
+}
+@media(max-height:500px){
+  .spells.touching{grid-template-columns:repeat(5,42px);gap:6px;bottom:calc(188px + var(--sb))}
+  .touching .spell{width:42px;height:42px;border-radius:13px}
+  .touching .spell svg{left:9px;top:3px;width:24px;height:24px}
+  .touching .spell b{font-size:11px;line-height:14px}
+  .touching .spell.locked::after{left:14px;top:16px}.touching .spell.locked::before{left:16px;top:8px}
+  .touching .spell.sel:not(.locked)::after,.touching .spell.sel:nth-child(even):not(.locked)::after{left:50%;right:auto;translate:-50% 0;top:auto;bottom:calc(100% + 6px);font-size:11px;line-height:15px}
+  .touching .spell.sel:nth-child(n+6):not(.locked)::after{bottom:auto;top:calc(100% + 6px)}
+}
+@media(max-height:390px){.spells.touching{bottom:calc(182px + var(--sb))}}
