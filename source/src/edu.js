@@ -59,7 +59,7 @@ window.EDU=(()=>{
     'Браузерде 3D графика (WebGL) өшірулі. Сабақты 3D-сіз өтуге болады: сұрақтары бірдей, белгі де беріледі.':['В браузере выключена 3D-графика (WebGL). Урок можно пройти без 3D: вопросы те же, значок тоже выдаётся.','3D graphics (WebGL) is off in this browser. You can do the lesson without 3D: same questions, and you still earn the badge.'],
     '3D ашылмады. Сабақты 3D-сіз өтуге болады: сұрақтары бірдей, белгі де беріледі.':['3D не открылось. Урок можно пройти без 3D: вопросы те же, значок тоже выдаётся.','3D did not open. You can do the lesson without it: same questions, and you still earn the badge.'],
     'Бұл құрылғыға 3D ауыр. Сабақты 3D-сіз өтуге болады: сұрақтары бірдей, белгі де беріледі.':['Для этого устройства 3D слишком тяжёлое. Урок можно пройти без 3D: вопросы те же, значок тоже выдаётся.','3D is too heavy for this device. You can do the lesson without it: same questions, and you still earn the badge.'],
-    '3D тоқтап қалды':['3D остановилось','3D stopped'],'Жауаптарың сақталды. Сабақты 3D-сіз аяқтай аласың.':['Ответы сохранены. Урок можно закончить без 3D.','Your answers are saved. You can finish the lesson without 3D.'],'Сабақты жалғастыру':['Продолжить урок','Continue the lesson'],
+    '3D тоқтап қалды':['3D остановилось','3D stopped'],'Жауаптарың сақталды. Сабақты 3D-сіз аяқтай аласың.':['Ответы сохранены. Урок можно закончить без 3D.','Your answers are saved. You can finish the lesson without 3D.'],'Сабақты жалғастыру':['Продолжить урок','Continue the lesson'],'Жауларды жеңіп, сұрақтарға жет':['Победи врагов и дойди до вопросов','Beat the enemies and reach the questions'],'жауды ұру':['бить врага','hit the enemy'],'Сабақтан шығасың ба?':['Выйти из урока?','Leave the lesson?'],'Осы сабақтың жауаптары сақталмайды.':['Ответы этого урока не сохранятся.','Your answers in this lesson will not be saved.'],
     'Браузерде видеокарта өшірулі, сондықтан 3D баяу. Chrome баптауларынан System бөлімін ашып, «Use graphics acceleration when available» дегенді қос.':['В браузере выключена видеокарта, поэтому 3D тормозит. Открой в настройках Chrome раздел System и включи «Use graphics acceleration when available».','Your browser isn’t using the graphics card, so 3D is slow. In Chrome settings open System and turn on “Use graphics acceleration when available”.']});
   // ойынның сөздері сабақта басқаша айтылады
   const SWAP={'Ойынға оралу':'Сабаққа оралу','Мәзірге шығу':'Сабақтан шығу','Өткен қалаларың сақталған':'Аяқталған сабақтар сақталған','Алдымен жауларды жең: {0}':'Алдымен жолды тазала: {0}','Қалқан сынды! Соқ!  {0} с':'Дұрыс! Енді соқ: {0} с','Батыр':'Оқушы','Браузерде видеокарта өшірулі, сондықтан ойын баяу. Chrome баптауларынан System бөлімін ашып, «Use graphics acceleration when available» дегенді қос.':'Браузерде видеокарта өшірулі, сондықтан 3D баяу. Chrome баптауларынан System бөлімін ашып, «Use graphics acceleration when available» дегенді қос.'};
@@ -128,17 +128,49 @@ window.EDU=(()=>{
   const LOCK='<rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',TURN='<path d="M3 12c0-2.2 4-4 9-4s9 1.8 9 4-4 4-9 4M12 16l3-3M12 16l3 3"/>';
   // mode: page — бет толық жабады; over — практиканың үстіндегі панель; off — жасырын. id өзгермесе (тіл ауысса), орны сақталады
   function show(mode,node,again,id=mode){
-    const same=id===shown,y=same?root.scrollTop:0;
+    up=way;way=null;const same=id===shown,y=same?root.scrollTop:0;
     keys=null;view=again||null;root.className=mode;root.replaceChildren(...(node?[node]:[]));api.covering=mode==='page';root.scrollTop=y;sweep();
     html.classList.toggle('e-cover',mode==='page');
     if(EMBED){size.disconnect();if(mode==='page')size.observe(node);if(practice!==(mode!=='page'))tell('screen',{practice:practice=mode!=='page'});if(mode==='page'&&!same)tell('page')}
     if(game)SND.ambient(mode!=='page');
     const f=root.querySelector('[data-focus]')||!same&&shown!==null&&root.querySelector('h1,.e-q');
-    if(f){if(f.tagName!=='BUTTON')f.tabIndex=-1;f.focus({preventScroll:true})}shown=id;
+    if(f){if(f.tagName!=='BUTTON')f.tabIndex=-1;f.focus({preventScroll:true})}shown=id;sync();
   }
+  /* телефонның «артқа» батырмасы: сайттан шықпай, алдыңғы бетке қайтарады; практикада алдымен кідіріс.
+     depth — браузер тарихына қосқан жазбаларымыз: 0 басты бет, 1 пән мен белгілер, 2 конспект, 3 сабақ */
+  let up=null,way=null,depth=0,trail=true;
+  const level=()=>run?3:!up?0:/^(subject|medals|creator)/.test(shown)?1:2;
+  function sync(){
+    const to=level();if(!trail||to===depth)return;
+    try{
+      if(to<depth){history.go(to-depth);depth=to;return}
+      const n=history.length,first=!depth;
+      while(depth<to)history.pushState({edu:++depth},'');
+      if(first&&history.length<=n&&n<50&&!history.state?.edu)trail=false;
+    }catch(_){trail=false}
+  }
+  function goUp(){
+    if(up)return up();
+    const s=run.s,G=window.__game?.G,out=()=>leave(()=>subject(s));
+    if(shown==='finish'||shown==='exit')return out();
+    if(shown!=='off')return askExit();
+    if(G?.mode==='pause')return out();
+    if(G?.mode==='run')SCREENS.settings();
+    sync();
+  }
+  // сұрақ тұрғанда бірден шықпайды: берген жауаптары кетіп қалмасын
+  function askExit(){
+    const back=view,over=root.className==='over',s=run.s;
+    const draw=()=>{const go=btn('e-main',()=>back(),T('Сабақты жалғастыру'));go.dataset.focus='';
+      const p=h('section','e-ask',h('p','e-q',T('Сабақтан шығасың ба?')),h('p','e-lead',T('Осы сабақтың жауаптары сақталмайды.')),h('div','e-two',go,btn('e-ghost',()=>leave(()=>subject(s)),T('Сабақтан шығу'))));
+      show(over?'over':'page',over?p:page(p),draw,'exit')};
+    draw();
+  }
+  if(history.state?.edu)try{history.replaceState(null,'')}catch(_){}
+  addEventListener('popstate',e=>{depth=+e.state?.edu||0;for(let i=0;i<4&&level()>depth;i++)goUp()});
   const langs=()=>{const r=h('div','e-langs');r.setAttribute('role','group');r.setAttribute('aria-label',T('Тіл'));
     for(const [id,t] of [['kk','KZ'],['ru','RU'],['en','EN']]){const b=btn('',()=>LANG.set(id),t);b.lang=id;b.setAttribute('aria-pressed',LANG.get()===id);r.append(b)}return r};
-  const head=(title,back)=>h('header','e-head'+(back?'':' e-top0'),back&&Object.assign(btn('e-back',back,'←'),{ariaLabel:T('Артқа')}),h('h1','',title),langs());
+  const head=(title,back)=>(way=back||null,h('header','e-head'+(back?'':' e-top0'),back&&Object.assign(btn('e-back',back,'←'),{ariaLabel:T('Артқа')}),h('h1','',title),langs()));
   const page=(...kids)=>h('main','e-page',...kids);
   const warn=()=>failed&&h('p','e-warn',T(failed));
 
@@ -248,7 +280,7 @@ window.EDU=(()=>{
     store.last=s;save();
     startBtn=btn('e-main',()=>begin(s,n,ids,true));refreshStart();
     show('page',page(head(T(s)+' · '+T('{0}-сабақ',n+1),()=>subject(s)),warn()||h('p','e-lead',T('Оқып шық. Дәл осы сұрақтар практикада шығады.')),h('div','e-facts',ids.map(i=>fact(item(s,i)))),
-      h('div','e-actions',!failed&&startBtn,btn(failed?'e-main':'e-ghost',()=>begin(s,n,ids,false),T('3D-сіз жауап беру')))),()=>notes(s,n),'notes:'+s+n);
+      h('div','e-actions e-read',!failed&&startBtn,btn(failed?'e-main':'e-ghost',()=>begin(s,n,ids,false),T('3D-сіз жауап беру')))),()=>notes(s,n),'notes:'+s+n);
   }
   function refreshStart(){
     if(!startBtn)return;const p=Math.round(loaded*100);

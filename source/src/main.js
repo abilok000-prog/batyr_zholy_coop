@@ -235,7 +235,7 @@ const sign=(s,n)=>[s,n,JSON.stringify(EDU.hero?.()||0)].join();
 function start(s,n){
   renderer.domElement.style.display='';resize();const id=want=sign(s,n),key=THEMES[s].key;
   const go=()=>{if(want!==id||broken)return;if(made!==id)newGame(s,n);made=tried='';
-    const h=G.hero;Object.assign(h,{act:'hello',t:0,dur:2.1,dir:0,inv:4});cam.yaw=Math.PI;cam.snap=true;cam.intro=2.3;cam.close=0;hold=3;slowest=0;
+    const h=G.hero;Object.assign(h,{act:'hello',t:0,dur:2.1,dir:0,inv:9});cam.yaw=Math.PI;cam.snap=true;cam.intro=2.3;cam.close=0;hold=3;slowest=0;
     h.actor.play('kid_wave');h.actor.update(0);G.mode='run';PROFILE.track('start',{subject:s,stage:n});UI.closeBattle()};
   if(LIB['kit_'+key])go();else{waiting=true;loadKit(key).then(()=>{waiting=false;go()}).catch(broke)}
 }

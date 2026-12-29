@@ -122,6 +122,13 @@
 /* практиканың ішіндегі HUD та сайттың түсінде */
 .edu-mode .gear,.edu-mode .pad,.edu-mode .spell{background:rgba(24,25,29,.78)}.edu-mode .gear svg{fill:#26272c}
 .edu-mode .spell.locked{display:none}   /* сабақта ашық сиқырлар ғана көрінеді */
+.edu-mode .spell.sel b{color:#fff}.edu-mode .spell.poor.sel b{color:#ff9daa}
+/* телефонда төртеуі жетеді: от, өмір сору, ем, мұз; қалғаны жауларды жауып қалады */
+.edu-mode .touching .spell:is(.s-bolt,.s-wind,.s-chains,.s-hole,.s-spirits,.s-meteor){display:none}
+@media(min-height:501px){.edu-mode .touching .s-fire{grid-area:1/1}.edu-mode .touching .s-drain{grid-area:1/2}.edu-mode .touching .s-heal{grid-area:2/1}.edu-mode .touching .s-ice{grid-area:2/2}
+.edu-mode .touching .spell.sel:is(.s-fire,.s-heal):not(.locked)::after{right:calc(100% + 8px)}.edu-mode .touching .spell.sel:is(.s-drain,.s-ice):not(.locked)::after{right:calc(200% + 15px)}}
+.edu-mode .tut b{flex:1 0 100%;text-align:center;font-weight:700}
+.e-two{display:flex;flex-wrap:wrap;gap:10px}.e-two>*{flex:1 1 220px}
 .edu-mode .layer{--ink:#f3f4f6;--ink2:#b4b7c0;--line:rgba(255,255,255,.15);--track:rgba(255,255,255,.09);--sun:#e4e6eb;--sky:#e4e6eb;color:var(--ink)}
 .edu-mode .sheet{background:rgba(27,28,32,.96);border:1px solid var(--e-edge);color:var(--ink);font-weight:400}
 .edu-mode .sheet-head h2,.edu-mode .sheet h3,.edu-mode .sheet button{font-weight:600}
@@ -148,6 +155,6 @@
 .e-answers{grid-template-columns:1fr;gap:8px}.e-ask{padding:14px 16px 16px}.e-q{font-size:18px}.e-answer{min-height:46px}.e-why{flex-direction:column;align-items:stretch;gap:12px}
 .e-row{padding:14px 16px;gap:14px}.e-fact{padding:15px 18px}
 .e-embed .e-page{padding:4px 2px 20px}.e-embed .e-actions>.e-main{position:relative;bottom:auto;box-shadow:none}.e-embed .e-who{height:260px}.e-embed .e-show{height:330px}.e-embed .e-one .e-3d{height:300px}.e-embed .e-duo{height:230px}}
-@media(max-height:480px){.e-actions,.e-actions>.e-main{position:static;box-shadow:none}.e-actions::before{content:none}html:not(.e-embed) :is(.e-show,.e-duo,.e-one .e-3d){height:260px}html:not(.e-embed) .e-who{height:250px;min-height:0}.e-make{gap:18px;margin-top:10px}.e-form{gap:8px}.e-hint{margin-top:4px}.e-label{margin-bottom:4px}.e-look .e-thumb{aspect-ratio:1.25}.e-stage{margin-top:10px}.e-page{padding-top:calc(10px + var(--st))}.e-side{padding-block:10px}.e-go2{margin-top:14px}.e-answers{grid-template-columns:1fr 1fr}.e-ask{padding:10px 16px 12px}.e-q{font-size:17px;margin:4px 0 8px}.e-answer{min-height:44px}.e-why{flex-direction:row;margin-top:8px}}
+@media(max-height:480px){.e-actions:not(.e-read),.e-actions:not(.e-read)>.e-main{position:static;box-shadow:none}.e-actions:not(.e-read)::before{content:none}html:not(.e-embed) :is(.e-show,.e-duo,.e-one .e-3d){height:260px}html:not(.e-embed) .e-who{height:250px;min-height:0}.e-make{gap:18px;margin-top:10px}.e-form{gap:8px}.e-hint{margin-top:4px}.e-label{margin-bottom:4px}.e-look .e-thumb{aspect-ratio:.95}.e-look .e-thumb img{top:-4%;width:112%}.e-stage{margin-top:10px}.e-page{padding-top:calc(10px + var(--st))}.e-side{padding-block:10px}.e-go2{margin-top:14px}.e-answers{grid-template-columns:1fr 1fr}.e-ask{padding:10px 16px 12px}.e-q{font-size:17px;margin:4px 0 8px}.e-answer{min-height:44px}.e-why{flex-direction:row;margin-top:8px}}
 @media(prefers-reduced-motion:reduce){#edu *{transition:none}}
 .e-one .e-q,.e-one p{text-wrap:balance}

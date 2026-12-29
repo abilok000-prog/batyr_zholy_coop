@@ -139,10 +139,14 @@ const UI=(()=>{
   function closeTutorial(){clearTimeout(tutTimer);if(tutEl){tutEl.remove();tutEl=null}}
   function tutorial(){
     tutDone=true;
-    const list=touch
+    const goal=window.EDU?'<b>'+T('Жауларды жеңіп, сұрақтарға жет')+'</b>':'';
+    const list=window.EDU
+      ?touch?[[T('Джойстик'),T('жүру')],[T('Соққы'),T('жауды ұру')],[T('Экранды сүйреу'),T('камера')]]
+        :[['WASD',T('жүру')],[T('Сол батырма'),T('соққы')],[T('Оң батырма'),T('сиқыр')],['Shift',T('сырғу')]]
+      :touch
       ?[[T('Джойстик'),T('жүру')],[T('Экранды сүйреу'),T('камера')],[T('Екі рет түрту'),T('жауды нысанаға алу')],[T('Екі саусақ'),T('жақындату')]]
       :[['WASD',T('жүру')],[T('Сол батырма'),T('соққы')],[T('Оң батырма'),T('сиқыр')],['Shift',T('сырғу')],['Tab',T('нысанаға алу')]];
-    tutEl=el('tut'+(touch?' touching':''),list.map(([k,v])=>'<span><kbd>'+k+'</kbd> '+v+'</span>').join('')+'<button type="button" aria-label="'+T('Жабу')+'">✕</button>');
+    tutEl=el('tut'+(touch?' touching':''),goal+list.map(([k,v])=>'<span><kbd>'+k+'</kbd> '+v+'</span>').join('')+'<button type="button" aria-label="'+T('Жабу')+'">✕</button>');
     tap(tutEl.querySelector('button'),closeTutorial);
     root.appendChild(tutEl);
     tutTimer=setTimeout(closeTutorial,12000);
