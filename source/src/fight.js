@@ -8,6 +8,7 @@ import * as PH from './physics.js';
 import * as VX from './vfx.js';
 import {startAttack,updateAttack,updateArms,poseHero,arm} from './weapons.js';
 import {trace,squash,tickSquash,flinch} from './moves.js';
+import {kidActor} from './look.js';
 import {EXTRA,CAP,WAIT} from './horde.js';
 import {MAGIC,updateMagic,clearMagic} from './magic.js';
 import * as FAT from './fatality.js';
@@ -43,7 +44,7 @@ export function shoot(G,from,dir,speed,dmg,color,mine=false,home=0){
 /* ---------- қаһарман ---------- */
 export function makeHero(){
   PH.initPhysics();
-  const a=heroActor();
+  const a=window.EDU?kidActor():heroActor();
   a.play('Idle');
   return {actor:a,x:pathX(2),z:-2,y:0,vy:0,dir:Math.PI,hp:100,maxHp:100,mana:60,maxMana:100,inv:0,
     act:'',t:0,dur:0,combo:0,comboT:0,queued:false,hit:false,dashCd:0,dead:false,deadT:0,sent:false,dx:0,dz:-1,side:0,stepT:0};
@@ -53,7 +54,7 @@ export function nearest(G,max){const L=G.lock;if(L&&targets(G).includes(L)&&dist
 export function hurtHero(G,dmg,from){
   const h=G.hero; if(h.dead||h.inv>0||G.boss.dead)return false;
   if(window.EDU)dmg=Math.min(7,dmg*.5);   // сабақта күрес жеңіл әрі бес сабақта да бірдей, негізгісі — сұрақ
-  h.hp=Math.max(0,h.hp-Math.round(dmg)); h.inv=.9; h.actor.flash=.12; FX.hitstop=.06; shake(.35); sfx('hurt'); sfx(h.hp>0?'herohurt':'herodie');
+  h.hp=Math.max(0,h.hp-Math.round(dmg)); h.inv=.9; h.actor.flash=.12; FX.hitstop=.06; shake(.35); sfx('hurt'); sfx(h.hp>0||window.EDU?'herohurt':'herodie');
   FX.text(h.x,h.y+2.6,h.z,'-'+Math.round(dmg),'bad'); VX.slashHit(h.x,h.y+1.3,h.z,0,0,0);burst(h.x,1.4,h.z,0xff5040,10,4);
   if(h.hp<=0){if(G.level.arena)tries[G.boss.index]++;h.dead=true;h.deadT=0;h.act='';h.actor.play('Death_A',{once:true})}
   else if(h.act!=='dash'){h.act='hurt';h.t=0;h.dur=.3;h.combo=0;h.actor.play('Hit_A',{once:true,speed:1.6,restart:true});
@@ -138,6 +139,9 @@ function surround(G,h=G.hero){
 export function updateHero(G,dt,camYaw){
   const h=G.hero,i=G.input,a=h.actor,L=G.level;let gait=false;h.view=camYaw;
   h.t+=dt; h.inv=Math.max(0,h.inv-dt); h.dashCd=Math.max(0,h.dashCd-dt); h.comboT=Math.max(0,h.comboT-dt);
+  if(h.act==='hello'){ // сабақ басы: оқушыға қол бұлғап, жолға бұрылады; бірдеңе басылса, бірден жүреді
+    if(i.left||i.right||i.up||i.down||i.attack||i.jump||i.magic||i.dash||Object.keys(i.pressed).length){h.act='';h.dir=Math.PI}
+    else if(h.t>1.45){h.dir=angLerp(h.dir,Math.PI,1-Math.exp(-9*dt));if(h.t>1.6)a.play('Idle',{fade:.3})}}
   if(h.dead){h.deadT+=dt;if(!h.sent&&h.deadT>1.6){h.sent=true;G.events.push({type:'heroDead'})}}
   else{
     h.mana=Math.min(h.maxMana,h.mana+4.5*dt);

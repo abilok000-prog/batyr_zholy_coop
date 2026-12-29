@@ -7,7 +7,7 @@ import * as FAT from './fatality.js';
 const PITCH=.3,PMIN=-.4,PMAX=1.15,ZMIN=.6,ZMAX=1.5,LOCK_R=24;
 // yaw — қарау бағыты (қаһарман соған қарай жүреді), pitch>0 — жоғарыдан төмен; sens — сезімталдық көбейткіші
 // view: мәзірдегі көрініс — '' батыр мен дала, 'hero' батыр жақыннан (профиль, киім ауыстыру)
-export const cam={view:'',yaw:Math.PI,pitch:PITCH,zoom:1,lock:null,snap:true,idle:99,sens:{mouse:1,touch:1},dist:9,boom:9,off:0,fov:0,hold:0,look:new THREE.Vector3()};
+export const cam={view:'',yaw:Math.PI,pitch:PITCH,zoom:1,lock:null,snap:true,idle:99,sens:{mouse:1,touch:1},dist:9,boom:9,off:0,fov:0,hold:0,intro:0,close:0,near:0,look:new THREE.Vector3()};   // intro, close — тек сабақта: басында кейіпкер жақыннан, соңында қуанышы
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches?.25:1;
 const foc=new THREE.Vector3(),vel=new THREE.Vector3(),lead=new THREE.Vector3(),old=new THREE.Vector3(),shift=new THREE.Vector3(),want=new THREE.Vector3(),
   head=new THREE.Vector3(),pos=new THREE.Vector3(),dir=new THREE.Vector3(),ray=new THREE.Vector3(),tmp=new THREE.Vector3();
@@ -109,10 +109,15 @@ export function updateCamera(dt,game){
       if(Math.cos(path-cam.yaw)>.4)cam.yaw=angLerp(cam.yaw,path,ease(.9,dt));
     }
     if(!quiz){quizSide=0;dist*=cam.zoom*FAT.mobZoom(dt)}
+    if(window.EDU){ // сабақта камера кейіпкерге жақындап, содан соң артына баяу шегінеді
+      if(cam.intro>0){cam.intro-=dt;if(h.act!=='hello')cam.intro=Math.min(cam.intro,.35)}
+      const goal=cam.close||smooth(0,.9,cam.intro);cam.near=cam.snap?goal:lerp(cam.near,goal,ease(goal>cam.near?3:4.5,dt));
+      if(cam.near>.005){const t=cam.near;dist=lerp(dist,portrait?4.6:3.7,t);off*=1-t;want.lerp(tmp.set(0,portrait?1.35:1.3,0),t);pull=9}
+    }
   }
   cam.pitch=clamp(cam.pitch,PMIN,PMAX);
   const k=cam.snap?1:ease(pull,dt);shift.lerp(want,k);cam.dist=lerp(cam.dist,dist,k);
-  const cp=Math.cos(cam.pitch);dir.set(Math.sin(cam.yaw)*cp,-Math.sin(cam.pitch),Math.cos(cam.yaw)*cp);
+  const tilt=lerp(cam.pitch,.1,cam.near),cp=Math.cos(tilt);dir.set(Math.sin(cam.yaw)*cp,-Math.sin(tilt),Math.cos(cam.yaw)*cp);
   cam.look.copy(foc).add(shift);pos.copy(cam.look).addScaledVector(dir,-cam.dist);
   // кедергіге жақындаса тез тартылады, босаса сәл күтіп, баяу шегінеді
   if(h){

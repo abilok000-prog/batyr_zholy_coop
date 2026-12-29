@@ -7,10 +7,12 @@ const BOT=async(cfg)=>{const g=__game,G=g.G,out={asked:[],rests:0,wrong:0,kills:
  const vis=s=>[...document.querySelectorAll('#edu '+s)];
  const start=vis('.e-actions .e-main')[0];if(!start||start.disabled)return {err:'start disabled'};
  const facts=vis('.e-fact b').map(x=>x.textContent);start.click();
+ for(let i=0;G.mode!=='run'&&i<200;i++)await new Promise(r=>setTimeout(r,50));   // пәннің жаулары жүктелгенше
+ if(G.hero.actor.root.children[0].getObjectByName('lids')===undefined||g.scene.getObjectByName('arm_rifle'))return {err:'hero'};
  if(G.bossIndex!==cfg.lesson-1)return {err:'stage '+G.bossIndex};
  let steps=0,last='',stuck=0;out.enemies=G.level.enemies.length;
  for(let f=0;f<30*900;f++){
-  if(G.mode==='win')break;
+  if(G.mode==='win'){for(let k=0;k<100&&!EDU.covering;k++)g.step(1/30);break}   // алдымен қуаныш, сосын қорытынды
   if(G.mode==='quiz'){const q=vis('.e-q')[0].textContent,raw=BANK[G.subject].find(r=>r.split('|')[0]===q);if(!raw)return {err:'no q '+q};
     const right=raw.split('|')[1],ok=Math.random()<cfg.acc,bs=vis('.e-answer');(bs.find(b=>(b.querySelector('span').textContent===right)===ok)).click();
     out.asked.push(BANK[G.subject].indexOf(raw)+(ok?'':'x'));if(!ok)out.wrong++;
@@ -33,8 +35,8 @@ const SUB=['Физика','Қазақстан тарихы','Информати�
 async function one(n,acc){
   const b=await chromium.launch({args:ARGS}),pg=await b.newPage({viewport:{width:320,height:180}}),errs=[];
   pg.on('pageerror',e=>errs.push(String(e)));pg.on('console',m=>m.type()==='error'&&errs.push(m.text()));
-  await pg.addInitScript(()=>{window.requestAnimationFrame=()=>0});
-  await pg.goto(URL_+`?subject=${encodeURIComponent(SUB[n-1])}&lesson=${n}`);await pg.waitForFunction('window.__game',null,{timeout:90000});
+  await pg.addInitScript(()=>{window.requestAnimationFrame=()=>0;try{localStorage.setItem('zhol-hero:v1','{"v":1,"girl":'+(Math.random()<.5)+',"outfit":"coat","name":""}')}catch(_){}});
+  await pg.goto(URL_+`?subject=${encodeURIComponent(SUB[n-1])}&lesson=${n}`);await pg.waitForFunction('window.__game',null,{timeout:90000,polling:200});
   const r=await pg.evaluate(BOT,{lesson:n,acc});console.log(n,acc,JSON.stringify(r),'errs',errs.slice(0,3));await b.close();
   return !r.err&&r.mode==='win'&&!errs.length;
 }

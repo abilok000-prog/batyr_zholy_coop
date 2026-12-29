@@ -1,6 +1,7 @@
 // look.js: батырдың сыртқы түрі мен қолындағы қару
 // LOOKS — таңдауға болатын нәрселер; applyLook(actor,look) киімін ауыстырады; setArm(actor,id) қолына қару береді; muzzle(actor,out) — қарудың ұшы (әлемдегі нүкте)
-import {THREE,LIB} from './core.js';
+import {THREE,LIB,CLIPS,Actor} from './core.js';
+import {clone as skClone} from 'three/examples/jsm/utils/SkeletonUtils.js';
 // бірінші нұсқа — әдепкі (қазіргі түрі); need — ашылатын деңгей
 const o=(id,name,color,need)=>({id,name,...(color&&{color}),...(need&&{need:{level:need}})});
 export const LOOKS=[
@@ -67,14 +68,89 @@ export function applyLook(actor,look){
   });
 }
 
+/* ---------- сабақ кейіпкері: сайттағы мальчик не қыз (packs/kids.js) ---------- */
+// меш аты — <кім>__<киім>__<деталь>. Керекті бөліктер материалы бойынша біріктіріледі: он шақты меш орнына 2–4
+const PART=/^(all|boy|girl)__(.+?)__([^_]+)/;
+// list: [геометрия, ортақ кеңістікке көшіретін матрица]
+function join(list){ // мәндері сығылған түрде әртүрлі сақталуы мүмкін, сондықтан оқып шығып қайта жинаймыз
+  const g=new THREE.BufferGeometry(),n=list.reduce((a,[q])=>a+q.attributes.position.count,0),idx=[],P=new THREE.Vector3();let at=0;
+  for(const name in list[0][0].attributes){const w=list[0][0].attributes[name].itemSize,out=new (name==='skinIndex'?Uint16Array:Float32Array)(n*w);let o=0;
+    for(const [q,m] of list){const a=q.attributes[name];for(let i=0;i<q.attributes.position.count;i++){if(name==='position'){P.fromBufferAttribute(a,i).applyMatrix4(m).toArray(out,o);o+=3}else for(let k=0;k<w;k++)out[o++]=a&&k<a.itemSize?a.getComponent(i,k):1}}
+    g.setAttribute(name,new THREE.BufferAttribute(out,w))}
+  for(const [q] of list){for(let i=0;i<q.index.count;i++)idx.push(q.index.getX(i)+at);at+=q.attributes.position.count}
+  g.setIndex(idx);return g;
+}
+function kid(who,outfit){
+  const root=skClone(LIB.kids.scene),sets=new Map(),drop=[],face=new THREE.Box3();let bones=null;
+  root.updateMatrixWorld(true);
+  root.traverse(o=>{
+    if(!o.isSkinnedMesh)return;const m=PART.exec(o.name)||PART.exec(o.parent.name);drop.push(o);
+    if(!m||m[1]!=='all'&&m[1]!==who||m[2]!=='any'&&m[2]!==outfit)return;
+    if(m[3]==='face'){const K=o.skeleton,i=K.bones.findIndex(b=>b.name==='head');face.setFromBufferAttribute(o.geometry.attributes.position).applyMatrix4(new THREE.Matrix4().multiplyMatrices(K.boneInverses[i],o.bindMatrix))}   // бастың өлшемі (clearHead)
+    bones||=o.skeleton;const lids=m[3]==='lids',key=lids?'lids':o.material.uuid;if(!sets.has(key))sets.set(key,{lids,mat:o.material,list:[]});sets.get(key).list.push(o);
+  });
+  for(const o of drop)o.removeFromParent();
+  const hand={handr:[0,new THREE.Vector3()],handl:[0,new THREE.Vector3()]},P=new THREE.Vector3(),M={};
+  for(const n in hand){const i=bones.bones.findIndex(b=>b.name===n);hand[n].i=i;M[n]=bones.boneInverses[i]}
+  for(const {lids,mat,list} of sets.values()){
+    // сығылған торлардың әрқайсысының өз масштабы бар: бәрін бірінші қаңқаның кеңістігіне келтіреміз
+    const g=join(list.map(o=>[o.geometry,bones.boneInverses[0].clone().invert().multiply(o.skeleton.boneInverses[0]).multiply(o.bindMatrix)])),o=new THREE.SkinnedMesh(g,mat);o.name=lids?'lids':'kid_'+mat.name;o.bind(bones,new THREE.Matrix4());o.visible=!lids;root.add(o);
+    // алақанның ортасы: қару сол жерге бекітіледі
+    const p=g.attributes.position,si=g.attributes.skinIndex,sw=g.attributes.skinWeight;
+    for(let v=0;v<p.count;v++)for(const n in hand)for(let k=0;k<4;k++)if(sw.getComponent(v,k)>.6&&si.getComponent(v,k)===hand[n].i){hand[n][1].add(P.fromBufferAttribute(p,v).applyMatrix4(M[n]));hand[n][0]++}
+  }
+  return {scene:root,skull:[face.getCenter(new THREE.Vector3()),face.getSize(new THREE.Vector3()).multiplyScalar(.5)],grip:Object.fromEntries(Object.entries(hand).map(([n,[k,s]])=>[n,k?s.divideScalar(k).toArray():null]))};
+}
+// ойынның қимылдары ортақ (қаңқа бірдей), тұруы, қуанышы мен сәлемі балалардың өзінікі
+const KID={Idle:'kid_idle',Cheer:'kid_cheer',Death_A:'kneel',Spellcast_Raise:'hraise',Spellcast_Long:'hraise',Spellcast_Summon:'hraise'};
+export function kidActor(){
+  const me=window.EDU.hero?.()||{},who=me.girl?'girl':'boy';let outfit='coat';LIB.kids.scene.traverse(o=>{if(PART.exec(o.name)?.[2]===me.outfit)outfit=me.outfit});
+  const id='kid:'+who+':'+outfit;
+  LIB[id]||=kid(who,outfit);
+  const a=new Actor(id,{scale:1.06,rate:1.3,lean:.1,cape:.06,neck:-.1,clips:Object.fromEntries(Object.entries(KID).filter(([,c])=>CLIPS[c]))});
+  a.lids=a.bone('lids');a.grip=LIB[id].grip;a.skull=LIB[id].skull;return a;
+}
+// клиптер ересек батырға жасалған, баланың басы үлкенірек: қол басына кіріп кетсе, иығынан сәл бұрып, бастың бетіне шығарамыз.
+// Тек сурет салынар алдында; қайтарған функция сүйектерді бұрынғы қалпына келтіреді (клиптер мен қабаттар бұзылмайды)
+const HP=new THREE.Vector3(),SP=new THREE.Vector3(),V1=new THREE.Vector3(),V2=new THREE.Vector3(),HM=new THREE.Matrix4(),HI=new THREE.Matrix4(),QW=new THREE.Quaternion(),QD=new THREE.Quaternion();
+const PAD=.1,PROBE=[['hand',null],['armlo',.5],['armlo',.1]];   // жұдырық, білектің ортасы, шынтақ
+export function clearHead(actor){
+  if(!actor.skull)return null;const [c,r]=actor.skull,back=[];actor.root.updateMatrixWorld(true);HM.copy(actor.bone('head').matrixWorld);HI.copy(HM).invert();
+  for(const s of ['r','l']){
+    const arm=actor.bone('armup'+s),was=arm.quaternion.clone();let moved=false;
+    for(let i=0;i<6;i++){let hit=false;
+      for(const [n,u] of PROBE){const b=actor.bone(n+s);
+        if(u===null)HP.fromArray(actor.grip['hand'+s]||[0,0,0]);else HP.copy(actor.bone('hand'+s).position).multiplyScalar(u);
+        HP.applyMatrix4(b.matrixWorld);V1.copy(HP).applyMatrix4(HI).sub(c);const k=Math.hypot(V1.x/(r.x+PAD),V1.y/(r.y+PAD),V1.z/(r.z+PAD));if(k>=1||k<.01)continue;
+        V2.copy(V1).divideScalar(k).add(c).applyMatrix4(HM);SP.setFromMatrixPosition(arm.matrixWorld);HP.sub(SP).normalize();V2.sub(SP).normalize();
+        QD.setFromUnitVectors(HP,V2);arm.parent.getWorldQuaternion(QW);arm.quaternion.premultiply(QW.clone().invert().multiply(QD).multiply(QW));arm.updateMatrixWorld(true);hit=moved=true}
+      if(!hit)break}
+    if(moved)back.push(()=>arm.quaternion.copy(was));
+  }
+  return back.length?()=>back.forEach(f=>f()):null;
+}
+
 /* ---------- қару ---------- */
 // [ұшы жоғары көтерілу бұрышы, сыртқа (арттан көрінсін) бұрылуы, ұшының жуандығы] — қол түсіп тұрғанда
 const HOLD={sabre:[-.18,.45,.04],spear:[.55,.12,.07],rifle:[0,.42,.08],tesla:[.6,.3,.09],poison:[.7,.45,.13],vine:[.95,.25,.12],earth:[.95,.25,.1],
-  blade:[.35,.5,.12],stars:[.15,.45,.2],quill:[.55,.35,.1],voice:[0,.45,.22],gavel:[.45,.3,.15],shield:[0,0,.03]};
+  blade:[.35,.5,.12],stars:[.15,.45,.2],quill:[.55,.35,.1],voice:[0,.45,.22],gavel:[.45,.3,.15],shield:[0,0,.03],code:[.5,.35,.12]};
 const HAND={r:[-.095,-.022,.012],l:[.095,-.022,.012]};
 let mats;
 // бір атлас: қару денесіне бір материал, жарқырайтын жерлерге бір материал; геометрия бәріне ортақ
+// информатика (сабақта): код планшеті, екі жағында да жарық экран
+function tablet(){
+  const c=document.createElement('canvas');c.width=192;c.height=256;const g=c.getContext('2d'),W=192,H=256,bar=(x,y,w,q)=>{g.fillStyle=q;g.beginPath();g.roundRect?g.roundRect(x,y,w,13,6):g.rect(x,y,w,13);g.fill()};
+  const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#0d4a6e');bg.addColorStop(1,'#07243c');g.fillStyle=bg;g.fillRect(0,0,W,H);
+  g.fillStyle='#bff6ff';g.font='700 66px ui-monospace,Menlo,Consolas,monospace';g.textAlign='center';g.textBaseline='middle';g.fillText('</>',W/2,66);
+  [[22,122,70,'#55e6ff'],[100,122,46,'#ffd35a'],[42,148,92,'#8dffb4'],[42,174,54,'#ff8fb3'],[104,174,40,'#55e6ff'],[22,200,58,'#55e6ff'],[88,200,74,'#c9d8ff']].forEach(r=>bar(...r));
+  const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
+  const n=new THREE.Group(),w=.3,h=.4,box=new THREE.Mesh(new THREE.BoxGeometry(w,.026,h),new THREE.MeshPhongMaterial({color:0xdfe5ee,specular:0x99a0ad,shininess:40})),lit=new THREE.MeshBasicMaterial({map});box.position.z=.2;n.add(box);
+  for(const s of [1,-1]){const q=new THREE.Mesh(new THREE.PlaneGeometry(w-.035,h-.035),lit);q.rotation.set(-s*Math.PI/2,0,s>0?Math.PI:0);q.position.set(0,s*.0145,.2);n.add(q)}
+  const t=new THREE.Object3D();t.name='tip';t.position.set(0,0,.36);n.add(t);return n;
+}
+let slab=null;
 function weapon(id){
+  if(id==='code')return (slab||=tablet()).clone();
   const node=LIB.arms.scene.getObjectByName('arm_'+id).clone();
   if(!mats){let map;LIB.arms.scene.traverse(x=>{map||=x.material?.map});
     mats={body:new THREE.MeshPhongMaterial({map,specular:0x55565c,shininess:34}),glow:new THREE.MeshBasicMaterial({map,color:new THREE.Color(1.08,1.08,1.08)})}}
@@ -87,7 +163,7 @@ const AIM={rifle:1,voice:1},FW=new THREE.Vector3(),SD=new THREE.Vector3(),TOP=ne
 // ұстағыш: қару жерге кіріп бара жатса, ұшы мен түбін жер бетіне көтереді (құлағанда, еңкейгенде)
 function holder(actor,id,side,offset){
   const [up,out,thick]=HOLD[id];
-  const h=new THREE.Group(), w=weapon(id); h.add(w);
+  const h=new THREE.Group(), w=weapon(id); h.add(w);if(actor.grip)w.scale.multiplyScalar(.88);   // баланың қолы кішірек
   h.updateMatrixWorld(true);const bx=new THREE.Box3().setFromObject(w);
   const ends=(id==='shield'?[[.34,0,0],[-.34,0,0],[0,0,.34],[0,0,-.34]]:[[0,0,bx.max.z],[0,0,bx.min.z]]).map(e=>new THREE.Vector3(...e));
   h.position.set(...offset); const base=new THREE.Quaternion().setFromEuler(new THREE.Euler(-out,up,0)); h.quaternion.copy(base);
@@ -115,8 +191,9 @@ export function setArm(actor,id){
   if(actor.arm===id&&actor.held)return;
   actor.held?.forEach(h=>h.removeFromParent());   // геометрия мен материал ортақ, босатудың керегі жоқ
   actor.arm=id;actor._blade=null;
-  actor.held=[holder(actor,id,'handr',HAND.r)];
-  if(id==='spear')actor.held.push(holder(actor,'shield','handl',[HAND.l[0]-.06,HAND.l[1]+.085,HAND.l[2]]));
+  const R=actor.grip?.handr||HAND.r,L=actor.grip?.handl||HAND.l;
+  actor.held=[holder(actor,id,'handr',R)];
+  if(id==='spear')actor.held.push(holder(actor,'shield','handl',[L[0]-.06,L[1]+.085,L[2]]));
 }
 export function muzzle(actor,out){
   const t=actor.held?.[0].getObjectByName('tip');
