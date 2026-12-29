@@ -373,7 +373,7 @@ const UI=(()=>{
     gear.classList.toggle('hidden',!(screen===''&&G.mode==='run'));
     const h=G.hero,b=G.boss,on=!!h&&!!b&&['','battle','reward'].includes(screen)&&G.mode!=='pause',run=on&&G.mode==='run',pads=run&&touch;
     if(pads===touchEl.classList.contains('hidden')){touchEl.classList.toggle('hidden',!pads);if(!pads)release()}
-    if(run&&!tutDone&&b.index===0)tutorial();
+    if(run&&!tutDone&&(b.index===0||window.EDU))tutorial();
     if(tutEl&&(!run||(G.level&&G.level.arena)))closeTutorial();
     if(on&&SPELLS.some(s=>s[0]===G.input.spell&&b.index<s[3]))G.input.spell='fire';
     const fight=on&&(G.mode!=='run'||!!(G.level&&G.level.arena));

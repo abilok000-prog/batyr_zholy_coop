@@ -251,7 +251,7 @@ export function view(dt,W,H,base){ // camera.js әр кадрдың соңынд
 const GAIT={i:'guard',f:['jog','run'],b:'pB',l:'pL',r:'pR'};   // жалмауыздан көз алмай қырынан жүру
 const ASK=3;   // осынша секунд баспаса, көрініс өзі басталады
 export function begin(game,b){ // bosses.js die(): true — аяқтауды осы файл жүргізеді
-  G=game;const h=G.hero;if(G.coop||!h||h.dead||G.mode!=='run')return false;
+  G=game;const h=G.hero;if(window.EDU||G.coop||!h||h.dead||G.mode!=='run')return false;
   const f=b.index===4;endMob();press=false;
   G.fat={b,real:0,t:0,cut:false,ax:face(b,h),rate:.3,down:0,h:b.height*(f?.98:.96),w:f?4.6:b.radius*1.45,lastP:-9,ok:false,
     shot:{k:'both',az:clamp(Math.atan2(sin(cam.yaw-face(h,b)),cos(cam.yaw-face(h,b))),-.6,.6)||.35,el:.1,d:[1.06,.9],len:3,orb:.2}};
@@ -537,7 +537,7 @@ function endMob(){if(MB){MB.e.actor.root.visible=false;MB=null}}
 export const mobZoom=dt=>{const to=MB&&!soft?.8:1;return zoom+=(to-zoom)*(1-Math.exp(-dt*(to<1?9:4)))};
 // fight.js hurtEnemy: true — жаудың өлімін осы файл көрсетеді
 export function mob(game,e,fx,fz,heavy,dot,force=-1){
-  G=game;const h=G.hero,L=G.level;if(G.coop||dot||e.group<0||L.arena||h.dead||G.fat||MB||G.mode!=='run')return false;
+  G=game;const h=G.hero,L=G.level;if(window.EDU||G.coop||dot||e.group<0||L.arena||h.dead||G.fat||MB||G.mode!=='run')return false;
   if(heavy||!(WEAPONS[G.arm]||WEAPONS.sabre).steps.some(s=>s.heavy))heavyN++;
   const lastOne=!L.enemies.some(o=>o!==e&&o.group===e.group&&o.state!=='dead'),d=hyp(e.x-h.x,e.z-h.z);
   if(force<0&&(!lastOne&&heavyN<need||G.t-mobT<GAP||d>13))return false;

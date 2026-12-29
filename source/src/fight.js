@@ -52,6 +52,7 @@ export function targets(G){const l=G.level.enemies.filter(e=>e.state!=='dead'&&e
 export function nearest(G,max){const L=G.lock;if(L&&targets(G).includes(L)&&dist(L,G.hero)-L.radius<max)return L;let best=null,bd=max;for(const o of targets(G)){const d=dist(o,G.hero)-o.radius;if(d<bd){bd=d;best=o}}return best}
 export function hurtHero(G,dmg,from){
   const h=G.hero; if(h.dead||h.inv>0||G.boss.dead)return false;
+  if(window.EDU)dmg=Math.min(7,dmg*.5);   // сабақта күрес жеңіл әрі бес сабақта да бірдей, негізгісі — сұрақ
   h.hp=Math.max(0,h.hp-Math.round(dmg)); h.inv=.9; h.actor.flash=.12; FX.hitstop=.06; shake(.35); sfx('hurt'); sfx(h.hp>0?'herohurt':'herodie');
   FX.text(h.x,h.y+2.6,h.z,'-'+Math.round(dmg),'bad'); VX.slashHit(h.x,h.y+1.3,h.z,0,0,0);burst(h.x,1.4,h.z,0xff5040,10,4);
   if(h.hp<=0){if(G.level.arena)tries[G.boss.index]++;h.dead=true;h.deadT=0;h.act='';h.actor.play('Death_A',{once:true})}
@@ -204,8 +205,9 @@ export function spawnGroups(){
   shutDoors();
   // әр топ үш толқынмен, екі жақтағы үйдің есігінен шығады; кезегі келгенше көріністе тұрмайды
   GROUPS.forEach(([s,kinds],n)=>{
+    if(window.EDU)kinds=['minion','rogue','minion'];   // үшеу ғана, күштілері жоқ
     const near=DOORS.filter(d=>Math.abs(d.s-s)<9).sort((a,b)=>Math.abs(a.s-s)-Math.abs(b.s-s)),a=near[0],b=near.find(d=>d.sd!==a.sd)||a,half=Math.ceil(kinds.length/2);
-    [kinds.slice(0,half),kinds.slice(half),EXTRA[n]||[]].forEach((set,w)=>set.forEach((kind,i)=>{const d=w%2?b:a,e=makeEnemy(kind,d.ax,d.az,s);scene.remove(e.actor.root);list.push(Object.assign(e,{door:d,wave:w,order:i}))}))});
+    [kinds.slice(0,half),kinds.slice(half),!window.EDU&&EXTRA[n]||[]].forEach((set,w)=>set.forEach((kind,i)=>{const d=w%2?b:a,e=makeEnemy(kind,d.ax,d.az,s);scene.remove(e.actor.root);list.push(Object.assign(e,{door:d,wave:w,order:i}))}))});
   return list;
 }
 export const dropMark=e=>{drop(e.mark);e.mark=null};

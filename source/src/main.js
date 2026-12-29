@@ -9,10 +9,12 @@ import {FX,makeHero,makeBoss,removeBoss,makeLevel,disposeLevel,updateFight,quizR
 import {bindCoop} from './coop.js';
 import * as FAT from './fatality.js';
 
+const EDU=window.EDU;   // сабақ режимі (edu.js); әдеттегі ойында жоқ
 const G={mode:'menu',arm:'sabre',t:0,input:{left:false,right:false,up:false,down:false,jump:false,attack:false,magic:false,dash:false,pressed:{},spell:'fire'},events:[],subject:null,bossIndex:0,boss:null,hero:null,level:null,streak:0,power:0,hints:0,stats:{right:0,wrong:0,kills:0}};
 let deck=[];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 function nextQuestion(){
+  if(EDU)return EDU.next();
   if(!deck.length)deck=shuffle(BANK[G.subject].slice());
   const raw=deck.pop(),[q,right,...wrong]=raw.split('|'),options=shuffle([right,...wrong]);
   return {raw,q,options,answer:options.indexOf(right)};
@@ -32,7 +34,7 @@ function clearInput(){const i=G.input;i.left=i.right=i.up=i.down=i.jump=i.attack
 function quiz(asked){
   G.mode='quiz';clearInput();if(!G.coop||!G.hero.dead)G.hero.actor.play('Idle_Combat');
   const next=asked||nextQuestion();G.coop?.asked(next);
-  UI.battle(G,next,(correct,question)=>{
+  (EDU?EDU.ask:UI.battle)(G,next,(correct,question)=>{
     if(G.mode!=='quiz')return;UI.closeBattle();if(!G.coop)G.mode='run';
     PROFILE.track('answer',{ok:correct,subject:G.subject,q:question.raw});
     if(correct){G.stats.right++;G.streak++}else{G.stats.wrong++;G.streak=0;if(!deck.length)deck=shuffle(BANK[G.subject].filter(x=>x!==question.raw));deck.unshift(question.raw)}
@@ -41,6 +43,7 @@ function quiz(asked){
 }
 function bossDead(){
   const b=G.boss;G.coop?.rise();PROFILE.track('boss',{index:b.index,subject:G.subject});
+  if(EDU){G.mode='win';G.hero.actor.play('Cheer');EDU.finish();return}
   if(b.index===BOSSES.length-1){G.mode='win';PROFILE.track('win',{subject:G.subject,stats:G.stats});G.hero.actor.play('Cheer');UI.end(true,G.stats,quit);return}
   G.mode='reward';G.hero.actor.play('Cheer');
   UI.reward(choice=>{const h=G.hero;
@@ -55,6 +58,7 @@ function nextStage(){
 }
 function heroDead(all){
   if(G.coop&&!all)return;   // бірлескен ойында біреу тірі болса, жеңіліс емес
+  if(EDU){G.mode='rest';clearInput();EDU.rest(()=>{const h=G.hero;clearZones(G);Object.assign(h,{hp:h.maxHp,mana:h.maxMana,inv:3,dead:false,sent:false,deadT:0,act:''});h.actor.play('Idle',{restart:true});G.mode='run'});return}
   G.mode='lose';PROFILE.track('lose',{subject:G.subject,index:G.boss.index});UI.closeBattle();
   UI.end(false,G.stats,()=>{G.coop?.again();retry()});G.coop?.fallen();
 }
@@ -67,7 +71,7 @@ function retry(){
 }
 
 /* ---------- экран өлшемі ---------- */
-function resize(){const W=innerWidth,H=innerHeight;renderer.setSize(W,H,false);camera.aspect=W/H;camera.updateProjectionMatrix()}
+function resize(){if(EDU?.covering)return;const W=innerWidth,H=innerHeight;renderer.setSize(W,H,false);camera.aspect=W/H;camera.updateProjectionMatrix()}
 
 /* ---------- сапа сатылары: 0 ең жоғары ---------- */
 // pr: пиксель тығыздығы, sh: көлеңке неше кадрда бір, grass/dens: шөп, tree: толық ағаш, far: қашықтық
@@ -182,6 +186,7 @@ function frame(dt,draw=true){
 }
 // орташа кадр уақыты бойынша: баяу болса тез төмендейді, жылдам болса сақтықпен қайтады
 function autoQuality(raw){
+  if(EDU?.covering){hold=2;return}   // жабық тұрғанда кадр салынбайды, өлшеу жалған болады
   if(pick!=='auto'||!(raw>0&&raw<.25))return;   // бет жасырылып тұрған үзіліс есептелмейді
   avg+=(raw-avg)*.05;sinceUp+=raw;
   if(hold>0){hold-=raw;return}
@@ -213,6 +218,6 @@ function idle(){if(demo)return;demo=makeHero();const s=16;Object.assign(demo,{x:
 function quit(){G.coop?.leave();teardown();idle();UI.showMenu()}
 const loading=document.getElementById('loading');
 loadModels().then(()=>{
-  buildWorld();setLevel(level);UI.init({start:newGame,quit,LOOKS,sens:cam.sens,view:v=>{cam.view=v},spin:a=>{if(demo)demo.actor.root.rotation.y+=a},dress(look,arm){if(demo){applyLook(demo.actor,look);if(arm)setArm(demo.actor,arm)}}});bindCoop({G,newGame,quiz,bossDead,nextStage,heroDead,retry,quit,clearInput,step});idle();UI.showMenu();loading.remove();requestAnimationFrame(loop);
+  buildWorld();setLevel(level);UI.init({start:newGame,quit,LOOKS,sens:cam.sens,view:v=>{cam.view=v},spin:a=>{if(demo)demo.actor.root.rotation.y+=a},dress(look,arm){if(demo){applyLook(demo.actor,look);if(arm)setArm(demo.actor,arm)}}});if(!EDU)bindCoop({G,newGame,quiz,bossDead,nextStage,heroDead,retry,quit,clearInput,step});idle();if(EDU)EDU.ready({start(s,n){resize();newGame(s,n)},stop:quit});else UI.showMenu();loading.remove();requestAnimationFrame(loop);
   window.__game={G,step,frame,newGame,BOSSES,cam,renderer};window.__mk=makeBoss;Object.assign(window.__game,{THREE,scene,camera,THEMES,setTheme,makeEnemy});
-}).catch(e=>{loading.textContent=T('Жүктеу қатесі: {0}',e.message);console.error(e)});
+}).catch(e=>{EDU?.fail();loading.textContent=T('Жүктеу қатесі: {0}',e.message);console.error(e)});
