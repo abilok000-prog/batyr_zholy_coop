@@ -2,3 +2,4 @@ node_modules/
 bundle.js
 __pycache__/
 /source/game.html
+/source/snd_src/

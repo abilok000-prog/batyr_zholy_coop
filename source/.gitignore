@@ -2,3 +2,7 @@ node_modules
 bundle.js
 game.html
 shots
+lesson.html
+edu/
+packs/kids.js
+__pycache__/

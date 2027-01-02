@@ -6,7 +6,7 @@ async def main():
     pg=await b.new_page(viewport={'width':960,'height':540}); errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e))); pg.on('console',lambda m:errs.append(m.text) if m.type in('error','warning') else None)
     await pg.add_init_script("window.__raf=requestAnimationFrame;window.requestAnimationFrame=f=>0")
-    await pg.goto('file://'+__import__("os").path.dirname(__import__("os").path.abspath(__file__))+'/game.html'); await pg.wait_for_function('window.__game',timeout=90000)
+    await pg.goto('file://'+__import__("os").path.dirname(__import__("os").path.abspath(__file__))+'/game.html'); await pg.wait_for_function('window.__game',polling=50,timeout=90000)
     async def snap(n,js='',steps=30):
       await pg.evaluate("async()=>{%s; for(let i=0;i<%d;i++)__game.frame(1/30,false); __game.frame(1/30,true)}"%(js,steps)); await pg.screenshot(path=f'{n}.png')
     await snap('menu','',10)

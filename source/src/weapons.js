@@ -1,6 +1,6 @@
 // weapons.js: он екі пәннің қаруы. Әр қару — WEAPONS кестесіндегі бір жол: қимыл адымдары (steps) мен тиген сәттегі әрекеті (hit).
 // Ұшатын, жерде қалатын нәрселер — L.arms тізімінде, оларды FLY кестесі қозғайды.
-import {THREE,rnd,clamp,angLerp} from './core.js';
+import {THREE,scene,rnd,clamp,angLerp} from './core.js';
 import {STEPS,special,drive,full,poseLayer,feel} from './moves.js';
 import {hurtBoss} from './bosses.js';
 import {muzzle} from './look.js';
@@ -138,6 +138,14 @@ export const WEAPONS={
       p.x+=(h.x-p.x)*.55;p.z+=(h.z-p.z)*.55;const to=h.tg?face(p,h.tg):h.dir;   // қолы бүйірде қалады: жақын нысананың жанынан өтіп кетпесін
       for(let i=0;i<S.n;i++){const k=i-(S.n-1)/2,a=to+k*(S.n>3?.2:.24);throwOut(G,{kind:'star',x:p.x,y:p.y,z:p.z,dir:a,tg:near.length?near[Math.min(Math.abs(k)|0,near.length-1)]:null,dmg:S.dmg})}}},
 
+  code:{range:11,far:true,free:5,   // информатика, тек сабақта: планшеттен код бөліктері ұшады
+    steps:STEPS.stars,
+    start(G,h){sfx('swing2',{rate:1.5,vol:.4})},
+    hit(G,h,S){const p=tip(h),near=targets(G).filter(o=>dist(o,h)-o.radius<11).sort((a,b)=>a===h.tg?-1:b===h.tg?1:dist(a,h)-dist(b,h));sfx('star',{rate:S.big?1.15:1.35});h.actor.jolt(Math.sin(h.dir),Math.cos(h.dir),S.big?.5:.25);
+      VX.puff(VX.GLOW,p.x,p.y,p.z,{life:.14,s0:S.big?1.3:.8,s1:.3,c0:0x2a9ac8});VX.arc(1,p.x+Math.sin(h.dir)*.3,p.y,p.z+Math.cos(h.dir)*.3,h.dir,{v:8,life:.22,r0:.2,r1:S.big?1.3:.8,tilt:Math.PI/2,c0:0x9af0ff,c1:0x1a90d8});if(S.big)shake(.18);
+      p.x+=(h.x-p.x)*.55;p.z+=(h.z-p.z)*.55;const to=h.tg?face(p,h.tg):h.dir;
+      for(let i=0;i<S.n;i++){const k=i-(S.n-1)/2,a=to+k*(S.n>3?.2:.24);throwOut(G,{kind:'bit',n:Math.random()*8|0,x:p.x,y:p.y,z:p.z,dir:a,tg:near.length?near[Math.min(Math.abs(k)|0,near.length-1)]:null,dmg:S.dmg})}}},
+
   quill:{range:7.5,far:true,free:4.4,
     steps:STEPS.quill,
     start(G,h,S){sfx('swing2',{rate:.75,vol:.5})},
@@ -172,7 +180,21 @@ function row(G,h,look,angs,L,S,{hold=0,r=1,life=.8,gap=.025}){
     pts.push({x,z,at:i*gap,ry:rnd(0,6.28),rx:rnd(-.22,.22),rz:rnd(-.22,.22),s:(look==='spike'?.62+i/n*.5:.8+i/n*.3)*rnd(.85,1.15),up:false})}}
   throwOut(G,{kind:'row',look,pts,life,r,hold,hits:new Set(),dmg:S.dmg,heavy:S.heavy,up:S.up,pow:S.pow,tg:S.ring?h.tg:null,dx:Math.sin(h.dir),dz:Math.cos(h.dir)});
 }
+// ұшатын код белгілері: 0, 1, { }, < />, ; #
+let bits=null,bitN=0;
+function bit(n,x,y,z,s){
+  if(!bits){const tex=['0','1','{ }','</>','01','=',';','#'].map(t=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');
+      g.fillStyle='#0b3a5c';g.strokeStyle='#5fe9ff';g.lineWidth=4;g.beginPath();g.roundRect?g.roundRect(5,5,54,54,14):g.rect(5,5,54,54);g.fill();g.stroke();
+      g.font=`800 ${t.length>2?26:t.length>1?30:42}px ui-monospace,Menlo,Consolas,monospace`;g.textAlign='center';g.textBaseline='middle';g.fillStyle='#eaffff';g.fillText(t,32,34);const m=new THREE.CanvasTexture(c);m.colorSpace=THREE.SRGBColorSpace;return m});
+    bits=Array.from({length:18},()=>{const m=new THREE.Sprite(new THREE.SpriteMaterial({map:tex[0],transparent:true,depthWrite:false,toneMapped:false}));m.visible=false;scene.add(m);return m});bits.tex=tex}
+  const m=bits[bitN++];if(!m)return;m.visible=true;m.material.map=bits.tex[n];m.position.set(x,y,z);m.scale.setScalar(s)}
+const clearBits=()=>{bitN=0;bits?.forEach(m=>{m.visible=false})};
 const FLY={
+  bit(G,a,dt){const o=a.tg;if(o&&a.t>.07&&targets(G).includes(o)){const d=Math.atan2(Math.sin(face(a,o)-a.dir),Math.cos(face(a,o)-a.dir));a.dir+=clamp(d,-7*dt,7*dt);a.y+=(chest(G,o)-a.y)*Math.min(1,dt*5)}
+    a.x+=Math.sin(a.dir)*23*dt;a.z+=Math.cos(a.dir)*23*dt;bit(a.n,a.x,a.y,a.z,.5);VX.puff(VX.GLOW,a.x-Math.sin(a.dir)*.3,a.y,a.z-Math.cos(a.dir)*.3,{life:.2,s0:.3,s1:.05,c0:0x2a90c0,c1:0x1a50c0});
+    const e=touch(G,a.x,a.z,.35);if(e)deal(G,e,a.dmg,Math.sin(a.dir),Math.cos(a.dir),false,{push:.45});
+    if(e||PH.breakIn(a.x,a.z,.3,Math.sin(a.dir),Math.cos(a.dir),4)||a.t>.62||PH.insideSolid(a.x,a.y,a.z)){VX.tick(a.x,a.y,a.z,0xd8fbff,0x30c8ff,6);return true}
+    return false},
   row(G,a){let on=false;
     for(const p of a.pts){const t=a.t-p.at;if(t<0){on=true;continue}
       if(!p.up){p.up=true;const rock=a.look==='spike';if(Math.random()<.7)VX.dust(p.x,p.z,2,2.4,rock?0xc9ad84:0x7a9a58,.6);if(rock&&Math.random()<.4)VX.sparks(p.x,.3,p.z,3,0xe8d0a8,0x8a6a4a,0,1,0,.6,5,.12);PH.breakIn(p.x,p.z,.8,a.dx,a.dz,6);
@@ -250,7 +272,7 @@ export function updateAttack(G,h,dt,held){
   return u>0&&u<1?h.go/w*Math.sin(u*Math.PI)*1.5708:0;
 }
 export function updateArms(G,dt){
-  const L=G.level;VX.beginShapes();
+  const L=G.level;VX.beginShapes();if(bits)clearBits();
   const list=L.arms,n=list.length;let gone=false;   // n: осы кадрда қосылғандары (шалшық) келесі кадрдан бастап жүреді
   for(let i=0;i<n;i++){const a=list[i];a.t+=dt;if(FLY[a.kind](G,a,dt))a.gone=gone=true;if(L.arms!==list)return}
   if(gone)L.arms=list.filter(a=>!a.gone);

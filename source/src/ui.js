@@ -139,10 +139,14 @@ const UI=(()=>{
   function closeTutorial(){clearTimeout(tutTimer);if(tutEl){tutEl.remove();tutEl=null}}
   function tutorial(){
     tutDone=true;
-    const list=touch
+    const goal=window.EDU?'<b>'+T('Жауларды жеңіп, сұрақтарға жет')+'</b>':'';
+    const list=window.EDU
+      ?touch?[[T('Джойстик'),T('жүру')],[T('Соққы'),T('жауды ұру')],[T('Экранды сүйреу'),T('камера')]]
+        :[['WASD',T('жүру')],[T('Сол батырма'),T('соққы')],[T('Оң батырма'),T('сиқыр')],['Shift',T('сырғу')]]
+      :touch
       ?[[T('Джойстик'),T('жүру')],[T('Экранды сүйреу'),T('камера')],[T('Екі рет түрту'),T('жауды нысанаға алу')],[T('Екі саусақ'),T('жақындату')]]
       :[['WASD',T('жүру')],[T('Сол батырма'),T('соққы')],[T('Оң батырма'),T('сиқыр')],['Shift',T('сырғу')],['Tab',T('нысанаға алу')]];
-    tutEl=el('tut'+(touch?' touching':''),list.map(([k,v])=>'<span><kbd>'+k+'</kbd> '+v+'</span>').join('')+'<button type="button" aria-label="'+T('Жабу')+'">✕</button>');
+    tutEl=el('tut'+(touch?' touching':''),goal+list.map(([k,v])=>'<span><kbd>'+k+'</kbd> '+v+'</span>').join('')+'<button type="button" aria-label="'+T('Жабу')+'">✕</button>');
     tap(tutEl.querySelector('button'),closeTutorial);
     root.appendChild(tutEl);
     tutTimer=setTimeout(closeTutorial,12000);
@@ -373,7 +377,7 @@ const UI=(()=>{
     gear.classList.toggle('hidden',!(screen===''&&G.mode==='run'));
     const h=G.hero,b=G.boss,on=!!h&&!!b&&['','battle','reward'].includes(screen)&&G.mode!=='pause',run=on&&G.mode==='run',pads=run&&touch;
     if(pads===touchEl.classList.contains('hidden')){touchEl.classList.toggle('hidden',!pads);if(!pads)release()}
-    if(run&&!tutDone&&b.index===0)tutorial();
+    if(run&&!tutDone&&(b.index===0||window.EDU))tutorial();
     if(tutEl&&(!run||(G.level&&G.level.arena)))closeTutorial();
     if(on&&SPELLS.some(s=>s[0]===G.input.spell&&b.index<s[3]))G.input.spell='fire';
     const fight=on&&(G.mode!=='run'||!!(G.level&&G.level.arena));

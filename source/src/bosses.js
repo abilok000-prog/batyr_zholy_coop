@@ -9,7 +9,7 @@ import {FX,shake,dist,face,drop,dropMark,dropZone,warn,shoot,hurtHero,makeEnemy,
 import * as FAT from './fatality.js';
 const sfx=(n,p)=>UI.sfx(n,p);
 // жалмауыздың өз дауысы: roar, atk, hurt, idle, die
-const cry=(b,n,vol=1)=>{b.voxT=rnd(2.6,4.6);sfx('b'+b.index+n,{x:b.x,z:b.z,vol})};
+const cry=(b,n,vol=1)=>{b.voxT=rnd(5,9);sfx('b'+b.index+n,{x:b.x,z:b.z,vol})};
 export const BOSSES=[
   {key:'zhez',name:'Жезтырнақ',hp:140,dmg:11},
   {key:'mystan',name:'Мыстан кемпір',hp:160,dmg:15},
@@ -19,6 +19,8 @@ export const BOSSES=[
 // осы жалмауыздан неше рет жеңілді: әр қайта бастағанда соққысы сәл жеңілдейді (0,87 → ең азы 0,6 есе), ойыншы тығырыққа тірелмейді
 export const tries=[0,0,0,0,0];
 const WINDOW=8, CAP=.34;
+// сабақта қалқан сұрақ санына сай: бәріне дұрыс жауап бермейінше бітпейді
+const EDU=window.EDU, cap=()=>EDU?1/EDU.count():CAP;
 // run/side/back — жүру жылдамдықтары; near — қысып тұратын қашықтығы, orbit — серия арасындағы қашықтығы; turn — бұрылуы; acc — екпіні
 // ser — қатарынан неше соққы, rest — серия арасындағы үзіліс (ойыншының ұратын сәті)
 const CFG=[
@@ -188,7 +190,7 @@ function choose(G,b,light){
   let c=b.force?L:L.filter(([,m])=>d>=m.d[0]&&d<=m.d[1]); if(!c.length)return false;
   b.farT=away?rnd(1.8,2.8)*(b.phase>1?.75:1):Math.max(b.farT,.7);
   let r=Math.random()*c.reduce((s,[,m])=>s+m.w,0),p=c[0];for(const e of c)if((r-=e[1].w)<=0){p=e;break}
-  b.k=(b.phase>1?.74:.84)*(b.rage>0?.94:1); b.pw=light||b.state==='shield'&&!(b.rage>0)?.68:b.rage>0?1.25:1.08; b.pw*=Math.max(.6,1-.13*tries[b.index]); b.last=p[0]; b.slide=null; p[1].go(G,b,h); if(Math.random()<.8)cry(b,'atk'); return true;
+  b.k=(b.phase>1?.74:.84)*(b.rage>0?.94:1); b.pw=light||b.state==='shield'&&!(b.rage>0)?.68:b.rage>0?1.25:1.08; b.pw*=Math.max(.6,1-.13*tries[b.index]); b.last=p[0]; b.slide=null; p[1].go(G,b,h); if(Math.random()<.5)cry(b,'atk'); return true;
 }
 
 /* ---------- соққыға жауап ---------- */
@@ -200,14 +202,14 @@ export function hurtBoss(G,dmg,heavy,fx,fz,{push:pk=1,hold=0,dot=false}={}){
   const q=face(b,h); if(fx===undefined){fx=-Math.sin(q);fz=-Math.cos(q)}
   if(b.state!=='open'){const r=b.index===4?5.5:b.height*.5;VX.metalHit(b.x+Math.sin(q)*r,1.8,b.z+Math.cos(q)*r);b.shHit=1;a.jolt(fx,fz,Math.min(1,dmg/11)*.25);if(b.shSnd<=0){b.shSnd=.16;sfx('shield',{x:b.x,z:b.z,vol:Math.min(1,.45+dmg/20)})}return}
   const w=heavy?1:Math.min(1,dmg/11);if(!dot)streak(G);
-  const d=Math.min(dmg,Math.ceil(b.maxHp*CAP)-b.winDmg,b.hp);
-  b.hp-=d;b.winDmg+=d;if(!dot&&w>.6)a.flash=.1;if(b.hp>0&&(heavy||Math.random()<.45*w))cry(b,'hurt'); FX.text(b.x+rnd(-.6,.6),b.height*.85+b.y,b.z,String(d),heavy?'crit':'');
+  const d=Math.min(dmg,Math.ceil(b.maxHp*cap())-b.winDmg,b.hp);
+  b.hp-=d;b.winDmg+=d;if(!dot&&w>.6)a.flash=.1;if(b.hp>0&&(heavy||Math.random()<.3*w))cry(b,'hurt'); FX.text(b.x+rnd(-.6,.6),b.height*.85+b.y,b.z,String(d),heavy?'crit':'');
   if(!dot){VX.metalHit(b.x+Math.sin(q)*b.radius+rnd(-.5,.5),rnd(1.2,b.height*.55)+b.y,b.z+Math.cos(q)*b.radius,C.hurt); sfx(b.index===2?'hitmetal':b.index===1?'hitbone':'hitflesh')}
   // дене соққы бағытына қарай серпіледі, ауыр соққыда шегінеді
   if(!dot){a.jolt(fx,fz,heavy?1.6+Math.min(1,dmg/40):.8*w);if(b.index<4)squash(a,heavy?.09:.035*w); b.pain+=heavy?2:w; b.flinch+=w; if(hold)b.hold=hold*.6;
   const push=heavy?[7,7,4.5,3.2,1.6][b.index]:[2.2,2.2,1.2,.8,.3][b.index]; b.kx+=fx*push*w*pk;b.kz+=fz*push*w*pk}
   if(b.hp<=0){die(G,b);return}
-  if(b.winDmg>=Math.ceil(b.maxHp*CAP)){closeShield(G);return}
+  if(b.winDmg>=Math.ceil(b.maxHp*cap())){closeShield(G);return}
   if(dot||b.y>.5||b.leap)return;
   if(heavy&&b.stagCd<=0&&!b.plan?.firm){cancel(G,b);b.stagCd=[3.5,3.5,4.5,5.5,6][b.index];b.vf=b.vs=0;act(b,'stagger',.8,[],{turn:0,limp:1});b.k=1;if(a.want){a.want.stun=.6;later(G,.6,()=>calm(b))}else{say(b,'stagger',{speed:1.25,fade:.07})}VX.dust(b.x,b.z,6,3)}
   else if(!b.plan&&(b.hitCd<=0||heavy&&b.hitCd<.7)&&b.flinch>=.9){b.flinch=0;b.hitCd=1.3;b.hitT=heavy?.4:.26;b.vf*=.2;b.vs*=.2;if(!a.want){const side=fx*Math.cos(b.dir)-fz*Math.sin(b.dir);say(b,heavy?dmg>24?'stagger':'hitC':side>.3?'hitL':side<-.3?'hitR':Math.random()<.5?'hitA':'hitB',{speed:heavy?1.7:1.3,fade:.05})}}
@@ -229,7 +231,7 @@ function dying(b,dt){
   if(t>1.3&&t<2.6)for(let i=0;i<(b.index>2?4:2);i++){const q=rnd(0,6.28),r=rnd(0,b.radius*1.6);VX.puff(i%2?VX.GLOW:VX.FIRE,b.x+Math.sin(q)*r,rnd(.2,H*.3),b.z+Math.cos(q)*r,{v:[Math.sin(q),rnd(2,5),Math.cos(q)],life:rnd(.5,1),s0:rnd(.25,.6),s1:.05,c0:c[0],c1:c[1]})}
   if(at(2.5)){VX.shock(b.x,b.z,7,tn(0xffffff),c[0],.6);VX.flash(b.x,2,b.z,c[0],140,.5);a.root.visible=false}
 }
-function closeShield(G){const b=G.boss;cancel(G,b);b.state='shield';b.open=0;b.quizT=6;b.lights=0;b.cool=.5;b.asked=false;b.shT=0;b.leap=null;b.y=0;clearZones(G,true);b.burn=b.shock=b.spin=b.venom=b.hold=0;b.ser=0;b.lull=b.lullN=0;sfx('boss');burst(b.x,b.height*.5,b.z,0x7ff0ff,24,6);VX.shock(b.x,b.z,7,0xd8ffff,0x30b8e0,.6);
+function closeShield(G){const b=G.boss;cancel(G,b);b.state='shield';b.open=0;b.quizT=EDU?2:6;b.lights=0;b.cool=.5;b.asked=false;b.shT=0;b.leap=null;b.y=0;clearZones(G,true);b.burn=b.shock=b.spin=b.venom=b.hold=0;b.ser=0;b.lull=b.lullN=0;sfx('boss');burst(b.x,b.height*.5,b.z,0x7ff0ff,24,6);VX.shock(b.x,b.z,7,0xd8ffff,0x30b8e0,.6);
   // қалқан қайта жабылғанда батырдан секіріп алыстайды
   const q=face(foe(G),b);b.k=1;const [x,z]=[b.x+Math.sin(q)*4,b.z+Math.cos(q)*4];
   if(b.index===0){act(b,'flip',.95,[],{turn:0,firm:1});say(b,'backflip',{speed:1.4,fade:.08});slideTo(b,x,z,.5,.1)}
@@ -239,13 +241,13 @@ function closeShield(G){const b=G.boss;cancel(G,b);b.state='shield';b.open=0;b.q
 export function quizResult(G,correct){
   const b=G.boss,h=G.hero,a=b.actor; if(b.dead||b.state==='sleep')return;
   h.inv=Math.max(h.inv,1); h.act=''; clearZones(G); cancel(G,b); b.asked=true; b.leap=null; b.y=0; b.k=1;
-  if(correct){b.state='open';b.open=WINDOW;b.winDmg=0;b.cool=.3;b.rage=0;b.pain=0;b.stagCd=1.6;h.mana=Math.min(h.maxMana,h.mana+35);
+  if(correct){b.state='open';b.open=EDU?12:WINDOW;b.winDmg=0;b.cool=.3;b.rage=0;b.pain=0;b.stagCd=1.6;h.mana=Math.min(h.maxMana,h.mana+35);
     // қалқан жарылғанда әркім өзінше құлайды: шалқасынан, тізерлеп, отырып
     const q=face(h,b);act(b,'broken',[1.9,1.8,1.9,2.1,1.8][b.index],b.index===0?[[.95,()=>say(b,'kipup',{speed:1.1,fade:.05})]]:[],{turn:0,limp:1});a.jolt(Math.sin(q),Math.cos(q),2);b.kx=Math.sin(q)*6;b.kz=Math.cos(q)*6;
     if(a.want){a.want.stun=1;later(G,1.4,()=>calm(b))}else say(b,['knock','kneel','kneel','kneel'][b.index],{speed:[1,1.25,1.2,1.1][b.index],fade:.08});
     burst(b.x,b.height*.45,b.z,0x7ff0ff,30,9,.6);
     PH.shieldShards(b.x,b.height*.42,b.z,b.index===4?6:b.height*.5);VX.shock(b.x,b.z,9,0xffffff,0x38c8f0,.6);VX.flash(b.x,b.height*.5,b.z,0x7fe8ff,180,.5);PH.blast(b.x,b.z,8,6);shake(.6);sfx('break');cry(b,'hurt')}
-  else{b.state='shield';b.rage=4;b.cool=.25;roar(b,.5);a.jolt(Math.sin(b.dir),Math.cos(b.dir),1)}
+  else{b.state='shield';b.rage=EDU?.8:4;b.cool=.25;roar(b,.5);a.jolt(Math.sin(b.dir),Math.cos(b.dir),1)}
 }
 
 /* ---------- арнаға шығу және екінші кезең ---------- */
@@ -330,7 +332,7 @@ export function updateBoss(G,dt,time){
   }else if(b.state==='sleep'){
     if((b.voxT-=dt)<=0&&Math.hypot(h.x-A.x,h.z-A.z)<A.r+16)cry(b,'idle');   // жақындағанда алдымен дауысы естіледі
     if(Math.hypot(h.x-A.x,h.z-A.z)<A.r-1.5&&!h.dead){
-      L.arena=A;b.state='shield';b.quizT=6.5;b.lights=0;b.cool=.25;b.asked=false;b.shT=-3.6;a.eye=h;intro(G,b,h);
+      L.arena=A;b.state='shield';b.quizT=EDU?3:6.5;b.lights=0;b.cool=.25;b.asked=false;b.shT=-3.6;a.eye=h;intro(G,b,h);
       for(const e of L.enemies)if(e.state!=='dead'&&e.group<A.s){e.wind=null;dropMark(e);e.state='dead';e.t=0;e.actor.play('Death_C_Skeletons',{once:true,restart:true})}
     }
   }else if(!h.dead){
@@ -356,7 +358,7 @@ export function updateBoss(G,dt,time){
     else if(b.rage>0){b.rage-=dt;if(!b.plan)b.cool-=dt;if(b.cool<=0&&b.rage>1&&!b.plan)press(G,b,false);if(b.rage<=0){b.quizT=1;b.lights=9;b.asked=false}}
     else if(!b.asked){b.quizT-=dt;if(!b.plan)b.cool-=dt;
       if(!b.plan&&b.lights<4&&b.quizT>-3.5&&b.cool<=0&&press(G,b,b.lights%3!==2))b.lights++;
-      if(b.quizT<=0&&(b.lights>=4||b.quizT<-3.5)&&!L.zones.length&&!L.waves.length&&!b.plan&&!b.slide&&!b.leap&&!b.rock&&h.y===0){b.asked=true;clearZones(G);b.vf=b.vs=0;if(!a.want)a.move(C.gait,0,0,.3);G.events.push({type:'quiz'})}}
+      if(b.quizT<=0&&(b.lights>=(EDU?1:4)||b.quizT<-3.5)&&!L.zones.length&&!L.waves.length&&!b.plan&&!b.slide&&!b.leap&&!b.rock&&h.y===0){b.asked=true;clearZones(G);b.vf=b.vs=0;if(!a.want)a.move(C.gait,0,0,.3);G.events.push({type:'quiz'})}}
     a.root.rotation.y=b.dir;
   }else if(!a.want){b.vf*=.9;b.vs*=.9;b.plan=null;a.move(C.gait,0,0)}
   carryRock(G,b,dt);

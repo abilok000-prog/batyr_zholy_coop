@@ -87,11 +87,12 @@ function boulder(seed){
     v.multiplyScalar(1.12+Math.sin(v.x*7+seed)*Math.sin(v.y*6)*Math.sin(v.z*8)*.05);p.setXYZ(i,v.x,v.y*.9,v.z);uv.push((v.x+v.z*.6)*1.1,(v.y+v.z*.45)*1.1)}
   g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.computeVertexNormals();return g;
 }
-function makeGround(){
+function* makeGround(){
   const w=120,h=440,sx=150,sz=440;
   const g=new THREE.PlaneGeometry(w,h,sx,sz); g.rotateX(-Math.PI/2); g.translate(0,0,-h/2+60);
   const p=g.attributes.position, col=new Float32Array(p.count*3), c=new THREE.Color(), dirt=new THREE.Color(0xd8ae72), edge=new THREE.Color(0xb28a55), stone=new THREE.Color(0xb7a392);
   for(let i=0;i<p.count;i++){
+    if(i%9060===9059)yield;
     const x=p.getX(i), z=p.getZ(i), s=-z, d=Math.abs(x-pathX(s));
     mix(s,'grass',c);
     const n=Math.sin(x*.9+z*.37)*Math.sin(x*.23-z*.71)+Math.sin(x*2.3)*Math.sin(z*1.9)*.5;
@@ -106,7 +107,7 @@ function makeGround(){
     if(far>0&&ar>1.3)y=Math.min(9,far*far*.035)*(.75+.35*Math.sin(x*.21+z*.13)+.2*Math.sin(z*.31));
     p.setY(i,y); col.set([c.r,c.g,c.b],i*3);
   }
-  g.setAttribute('color',new THREE.BufferAttribute(col,3)); g.computeVertexNormals();
+  g.setAttribute('color',new THREE.BufferAttribute(col,3)); yield; g.computeVertexNormals(); yield;
   const mat=new THREE.MeshLambertMaterial({vertexColors:true}), rows=20, grain={value:tex(GRAIN)};
   // бедер: жасыл жерге шөптің, қалғанына топырақтың суреті көбейтіледі; екі түрлі ауқым қайталануды жасырады
   mat.onBeforeCompile=q=>{q.uniforms.grain=grain;
@@ -115,6 +116,7 @@ function makeGround(){
       {vec3 a=texture2D(grain,gp*.27).rgb,b=${lowEnd?'a':'texture2D(grain,gp.yx*.061).rgb'};float k=smoothstep(.0,.12,vColor.g-vColor.r+.03);
       diffuseColor.rgb*=.42+mix(a.g,a.r,k)*.75+mix(b.g,b.r,k)*.45;}`)};
   for(let j0=0;j0<sz;j0+=rows){
+    if(j0%80===0)yield;
     const box=new THREE.Box3();for(let i=j0*(sx+1);i<(j0+rows+1)*(sx+1);i++)box.expandByPoint(puff.position.fromBufferAttribute(p,i));
     const lods=[1,2,4].map(step=>{const idx=[], big=Math.min(4,step*2);
       const quad=(i,j,st)=>{const i1=Math.min(sx,i+st),a=j*(sx+1)+i,b=(j+st)*(sx+1)+i,c=(j+st)*(sx+1)+i1,d=j*(sx+1)+i1;idx.push(a,b,d,b,c,d)};
@@ -432,5 +434,7 @@ function breakables(){
   for(const a of ARENAS)for(let k=0;k<7;k++){const q=k/7*Math.PI*2+.45, r=11.5+R()*2.2; put(a.x+Math.sin(q)*r,a.z+Math.cos(q)*r)}
 }
 // arenas() бірінші: тастар дуал мен бағаналардан қашықтықты содан кейін тексереді
-export function buildWorld(){makeSky();makeGround();arenas();vegetation();makeMotes();breakables();bake();makeDoors();
+// сабақта бөлік-бөлік салынады (main.js): араларында бет жауап бере алады
+export function* worldParts(){makeSky();yield;yield* makeGround();for(const f of [arenas,vegetation,makeMotes,breakables,bake,makeDoors]){yield;f()}
   const c=new THREE.Color();flameMesh=glows(flames.length);flames.forEach((f,i)=>flameMesh.setColorAt(i,c.set(f.color)))}
+export function buildWorld(){for(const _ of worldParts());}

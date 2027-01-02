@@ -19,7 +19,7 @@ async def main():
     b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
     pg=await b.new_page(viewport={'width':640,'height':480});pg.on('pageerror',lambda e:print('ERR',e));pg.on('console',lambda m:print('LOG',m.text[:1500]) if m.type =='error' and 'metalness' not in m.text else None)
     await pg.add_init_script("window.requestAnimationFrame=f=>0")
-    await pg.goto('file://'+str(pathlib.Path(__file__).resolve().parent/'game.html'));await pg.wait_for_function('window.__game',timeout=60000)
+    await pg.goto('file://'+str(pathlib.Path(__file__).resolve().parent/'game.html'));await pg.wait_for_function('window.__game',polling=50,timeout=60000)
     r=await pg.evaluate(JS,[SUB,SH,N]);L=r['out'];c=min(4,len(L)) if len(L)!=6 else 3;R=(len(L)+c-1)//c;W=Image.new('RGB',(N*c,N*R));d=ImageDraw.Draw(W)
     for i,(nm,u) in enumerate(L):
       W.paste(Image.open(io.BytesIO(base64.b64decode(u.split(',')[1]))),(i%c*N,i//c*N));d.text((i%c*N+6,i//c*N+6),nm,fill=(255,255,255),font=ImageFont.truetype('DejaVuSans-Bold.ttf',14),stroke_width=2,stroke_fill=(0,0,0))

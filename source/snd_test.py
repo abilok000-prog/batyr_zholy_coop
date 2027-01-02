@@ -14,7 +14,7 @@ async def main():
     pg=await b.new_page(viewport={'width':640,'height':360});errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:m.type=='error' and errs.append(m.text))
     await pg.add_init_script(TAP)
-    await pg.goto((ROOT/'game.html').as_uri());await pg.wait_for_function('window.__game',timeout=90000)
+    await pg.goto((ROOT/'game.html').as_uri());await pg.wait_for_function('window.__game',polling=50,timeout=90000)
     await pg.evaluate("()=>{UI.sfx('hit');UI.sfx('unknown')}")
     print('contexts before gesture',await pg.evaluate('__made'))
     await pg.mouse.click(5,5)
@@ -44,6 +44,6 @@ async def main():
     print('pan',await pg.evaluate("()=>{SND.listener={x:0,z:0,yaw:Math.PI};const r=[SND.play('hit',{x:10,z:0}),SND.play('roar',{x:999,z:0}),SND.play('click',{vol:.5})];return r}"))
     await pg.evaluate('SND.ambient(true)');await pg.click('.mute');await pg.wait_for_timeout(600);await pg.evaluate(M)
     await pg.evaluate("UI.sfx('boss')");await pg.wait_for_timeout(500);print('muted',await pg.evaluate(M),await pg.evaluate("localStorage.getItem('batyr-snd-v1')"))
-    await pg.reload();await pg.wait_for_function('window.__game',timeout=90000);print('after reload muted',await pg.evaluate('SND.muted'))
+    await pg.reload();await pg.wait_for_function('window.__game',polling=50,timeout=90000);print('after reload muted',await pg.evaluate('SND.muted'))
     print('errs',errs[:5]);await b.close()
 asyncio.run(main())

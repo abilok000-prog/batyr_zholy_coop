@@ -5,7 +5,7 @@ U='file://'+os.path.dirname(os.path.abspath(__file__))+'/game.html'
 async def one(b,lock):
     pg=await b.new_page(viewport={'width':1000,'height':600}); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e))); res=[]
     await pg.add_init_script("window.requestAnimationFrame=f=>0;"+('' if lock else "Element.prototype.requestPointerLock=function(){document.dispatchEvent(new Event('pointerlockerror'));return Promise.reject(new Error('denied'))};"))
-    await pg.goto(U); await pg.wait_for_function('window.__game',timeout=60000)
+    await pg.goto(U); await pg.wait_for_function('window.__game',polling=50,timeout=60000)
     run=lambda n:pg.evaluate("n=>{for(let i=0;i<n;i++)__game.frame(1/30,false)}",n)
     st=lambda:pg.evaluate("()=>{const G=__game.G,h=G.hero;return {mode:G.mode,act:h&&h.act,combo:h&&h.combo,atk:G.input.attack,yaw:+__game.cam.yaw.toFixed(3),mana:h&&h.mana|0,lock:!!__game.cam.lock,pl:!!document.pointerLockElement,p:JSON.stringify(G.input.pressed)}}")
     ok=lambda n,c,s='':res.append(('ok  ' if c else 'FAIL')+' '+n+(' '+str(s) if not c else ''))

@@ -61,7 +61,7 @@
   let zoneEl=null,zoneT=0;
   S.zone=i=>{
     clearTimeout(zoneT);zoneEl?.remove();
-    zoneEl=h('div','zone',h('b','',T(P.CITIES[i])));S.K.root.append(zoneEl);zoneT=setTimeout(()=>{zoneEl.remove();zoneEl=null},1700);
+    zoneEl=h('div','zone',h('b','',window.EDU?EDU.zone():T(P.CITIES[i])));S.K.root.append(zoneEl);zoneT=setTimeout(()=>{zoneEl.remove();zoneEl=null},1700);
   };
 
   /* ---------- қысқа хабар: ойынды тоқтатпайды ---------- */

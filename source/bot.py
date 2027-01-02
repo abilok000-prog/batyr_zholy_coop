@@ -48,7 +48,7 @@ async def one(p,sem,arm,acc):
     pg=await b.new_page(viewport={'width':320,'height':180}); errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e)))
     await pg.add_init_script("window.requestAnimationFrame=f=>0")
-    await pg.goto(URL); await pg.wait_for_function('window.__game',timeout=90000)
+    await pg.goto(URL); await pg.wait_for_function('window.__game',polling=50,timeout=90000)
     r=await pg.evaluate(BOT,{'arm':arm,'acc':acc,'dodge':acc==1})
     if 'err' in r: print(arm,acc,r,errs[:3],flush=True)
     else: print(f"{arm:7}acc {acc:<4}{r['mode']:5}boss {r['boss']} kills {r['kills']} deaths {r['deaths']:2} [{r['perBoss']}] quiz {r['quiz']:2} sec {r['sec']:4} lost {r['lost']:5} near% {r['near']:3} atk/quiz {r['perQuiz']} stuck {r['stuck']} kinds {r['attacks']} peak {r['peak']} ms {r['ms']}/{r['msMax']} nan {r['nan']} errs {errs[:3]}",flush=True)

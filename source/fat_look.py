@@ -26,7 +26,7 @@ async def main():
   async with async_playwright() as p:
     b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
     pg=await b.new_page(viewport={'width':W,'height':H});pg.on('pageerror',lambda e:print('ERR',e));pg.on('console',lambda m:print('LOG',m.text[:700]) if m.type in('error','warning') and 'GPU stall' not in m.text else None)
-    await pg.add_init_script("window.requestAnimationFrame=f=>0");await pg.goto('file://'+str(pathlib.Path(__file__).parent/'game.html'));await pg.wait_for_function('window.__game',timeout=60000)
+    await pg.add_init_script("window.requestAnimationFrame=f=>0");await pg.goto('file://'+str(pathlib.Path(__file__).parent/'game.html'));await pg.wait_for_function('window.__game',polling=50,timeout=60000)
     for s in (ALL if SUBS=='all' else SUBS).split(','):
       r=await pg.evaluate(BOSS if KIND=='boss' else MOB,[s,IDX]);L=r.pop('out',[]);print(s,r,flush=True)
       if L:sheet(L,(4 if W>H else 6) if KIND=='boss' else 6,f"{OUT}{r.get('arm','mob')}.jpg")
