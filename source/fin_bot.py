@@ -47,7 +47,7 @@ async def one(p,sem,sub,st):
     b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
     pg=await b.new_page(viewport={'width':320,'height':180});errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
     await pg.add_init_script("window.requestAnimationFrame=f=>0")
-    await pg.goto(URL);await pg.wait_for_function('window.__game',timeout=90000)
+    await pg.goto(URL);await pg.wait_for_function('window.__game',polling=50,timeout=90000)
     r=await pg.evaluate(BOT,{'arm':'','acc':float(os.environ.get('ACC','1')),'dodge':True,'sub':sub,'stage':st});print(sub,r,'errs',errs[:3],flush=True);await b.close()
 async def main():
   sem=asyncio.Semaphore(2)

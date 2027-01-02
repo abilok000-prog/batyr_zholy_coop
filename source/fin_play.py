@@ -14,7 +14,7 @@ async def main():
     b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']);S=sys.argv[1].split(',');W=None
     for r,sub in enumerate(S):
       pg=await b.new_page(viewport={'width':800,'height':450});pg.on('pageerror',lambda e:print('ERR',e));await pg.add_init_script("window.requestAnimationFrame=f=>0")
-      await pg.goto('file://'+str(pathlib.Path(__file__).resolve().parent/'game.html'));await pg.wait_for_function('window.__game',timeout=60000)
+      await pg.goto('file://'+str(pathlib.Path(__file__).resolve().parent/'game.html'));await pg.wait_for_function('window.__game',polling=50,timeout=60000)
       R=await pg.evaluate(JS,sub);print(sub,{k:v for k,v in R.items() if k!='out'},flush=True)
       for i,u in enumerate(R['out']):
         im=Image.open(io.BytesIO(base64.b64decode(u.split(',')[1]))).resize((480,270));W=W or Image.new('RGB',(1920,540*len(S)));W.paste(im,(i%4*480,r*540+i//4*270))

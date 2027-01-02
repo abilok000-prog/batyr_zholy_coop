@@ -29,11 +29,20 @@ export function keepWalkable(p,ox,oz){
 const EDU=window.EDU;   // сабақ режимі (edu.js); әдеттегі ойында жоқ
 // сабақта: толық сапалы контекст ашылмаса, жеңілірегін сынап көреміз; WebGL мүлде болмаса, сабақ 3D-сіз жүреді
 // видеокартасы жоқ (графиканы процессор салатын) компьютерде бірден тегістеусіз: кадр екі есе жылдам
-const noGPU=EDU&&(()=>{try{const g=document.createElement('canvas').getContext('webgl2'),e=g.getExtension('WEBGL_debug_renderer_info'),n=String(g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER));g.getExtension('WEBGL_lose_context')?.loseContext();return /swiftshader|llvmpipe|basic render|software/i.test(n)}catch(_){return false}})();
+const noGPU=(()=>{try{const g=document.createElement('canvas').getContext('webgl2'),e=g.getExtension('WEBGL_debug_renderer_info'),n=String(g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER));g.getExtension('WEBGL_lose_context')?.loseContext();return /swiftshader|llvmpipe|basic render|software/i.test(n)}catch(_){return false}})();
+// өткен жолы осы құрылғыға таңдалған сапа мен кадр жиілігі (main.js жазады)
+export const TUNED='batyr-tune-v1';
+export const tuned=(()=>{try{const t=JSON.parse(localStorage.getItem(TUNED));return t?.at>Date.now()-2592e5?t:null}catch(_){return null}})();   // үш күннен кейін қайта өлшенеді
+const noAA=noGPU||tuned?.fps===30;   // 60 кадрға жетпеген құрылғыда тегістеу де алынады
 export const renderer=(()=>{
-  let err;for(const o of [...(noGPU?[]:[{antialias:true,powerPreference:'high-performance'}]),...(EDU?[{antialias:false},{antialias:false,precision:'mediump',stencil:false}]:[])])
+  let err;for(const o of [...(noAA?[]:[{antialias:true,powerPreference:'high-performance'}]),{antialias:false,powerPreference:'high-performance'},{antialias:false,precision:'mediump',stencil:false}])
     try{return new THREE.WebGLRenderer({canvas:document.getElementById('cv'),...o})}catch(e){err=e}
   EDU?.fail('webgl');throw err})();
+// three.js соңғы материал жойылғанда оның шейдерін де жояды: жалмауыздың әр соққысындағы жердегі белгі
+// шейдерді қайта жинатып, ойынды тоқтатып тастайтын. Енді бір жиналған шейдер бет жабылғанша сақталады
+export function keepShaders(){const list=renderer.info.programs;if(list.kept)return;list.kept=true;for(const p of list)p.usedTimes++;list.push=function(p){p.usedTimes++;return Array.prototype.push.call(this,p)}}
+keepShaders();
+renderer.debug.checkShaderErrors=!!EDU;   // тексеру видеокартаны әр шейдерде күттіреді; сабақта ол 3D-сіз нұсқаға көшу үшін керек
 export const lowEnd=matchMedia('(pointer:coarse)').matches;
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,lowEnd?1.5:1.75));
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFShadowMap;
@@ -60,13 +69,13 @@ export const LIB={};
 export const CLIPS={};   // барлық адам тәріздіге ортақ клиптер (бір қаңқа, бастапқы бұрылыстары нөл)
 const text=b=>new TextDecoder().decode(b);
 /* ---------- сығылған деректі ашу (build.py squeeze, lite.mjs pack): '~' — zlib, '!' — көрші мәндердің айырмасы, сосын zlib ---------- */
-async function inflate(b){ // сабақта браузердің өзі ашады: негізгі ағын босап тұрады
-  if(EDU&&window.DecompressionStream)try{return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer())}catch(_){}
+async function inflate(b){ // браузердің өзі ашады: негізгі ағын босап тұрады
+  if(window.DecompressionStream)try{return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer())}catch(_){}
   return unzlibSync(b);
 }
 async function unpack(b64){
   const k=b64[0],zip=k==='~'||k==='!',bin=atob(zip?b64.slice(1):b64);let b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);
-  if(zip)b=EDU?await inflate(b):unzlibSync(b);
+  if(zip)b=await inflate(b);
   return k==='!'?join(b):b;
 }
 const BYTES={5120:1,5121:1,5122:2,5123:2,5125:4,5126:4},PARTS={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT4:16},unzig=(z,p)=>(p+((z>>>1)^-(z&1)))&65535;
@@ -89,7 +98,7 @@ function joinAnims(b,d){ // уақыттар, төменгі және жоғар
 }
 const loader=new GLTFLoader();
 async function load(name){
-  const buf=await unpack(MODELS[name]);if(EDU)MODELS[name]='';   // мәтін жадта қалмайды
+  const buf=await unpack(MODELS[name]);MODELS[name]='';   // мәтін жадта қалмайды
   if(name.startsWith('anim'))return readAnims(buf);
   const g=LIB[name]=await new Promise((res,rej)=>loader.parse(buf.buffer,'',res,rej)),seen=new Map();
   g.scene.traverse(o=>{if(o.isMesh){if(!seen.has(o.material))seen.set(o.material,lite(o.material));o.material=seen.get(o.material)}});
@@ -98,10 +107,9 @@ async function load(name){
 const kits={},isKit=n=>n.startsWith('kit_');
 // пәннің жау киімі: сабақта керегі ғана жүктеледі
 export const loadKit=key=>kits[key]||=MODELS['kit_'+key]?load('kit_'+key):Promise.resolve();
-// progress(0..1). Сабақта пән киімдері кейінге қалады, негізгісі төрт-төрттен оқылады: бет қатып қалмайды
+// progress(0..1). Төрт-төрттен оқылады: бет қатып қалмайды. Сабақта пән киімдері кейінге қалады
 export async function loadModels(progress=()=>{}){
-  const all=Object.keys(MODELS);if(!EDU)return void await Promise.all(all.map(load));
-  const list=all.filter(n=>!isKit(n)),size=n=>MODELS[n].length,sum=list.reduce((a,n)=>a+size(n),0);let done=0;
+  const list=Object.keys(MODELS).filter(n=>!EDU||!isKit(n)),size=n=>MODELS[n].length,sum=list.reduce((a,n)=>a+size(n),0);let done=0;
   await Promise.all([0,1,2,3].map(async()=>{for(let n;n=list.shift();){const s=size(n);await load(n);progress((done+=s)/sum)}}));
 }
 // rig.mjs writeAnims жазған жинақы клиптерді оқу

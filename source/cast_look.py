@@ -20,7 +20,7 @@ async def main():
     pg=await b.new_page(viewport={'width':640,'height':480});pg.on('pageerror',lambda e:print('ERR',e));pg.on('console',lambda m:print('LOG',m.text[:600]) if m.type=='error' else None)
     await pg.add_init_script("window.requestAnimationFrame=f=>0")
     import pathlib
-    await pg.goto('file://'+str(pathlib.Path(__file__).parent/'game.html'));await pg.wait_for_function('window.__game',timeout=60000)
+    await pg.goto('file://'+str(pathlib.Path(__file__).parent/'game.html'));await pg.wait_for_function('window.__game',polling=50,timeout=60000)
     r=await pg.evaluate(JS,[SUB,WHAT]);L=r['out'];n=6 if WHAT=='final' else 5;c=3 if WHAT=='final' else 5
     S=360 if len(L)>6 else 480;R=(len(L)+c-1)//c if WHAT!='all' else 4;W=Image.new('RGB',(S*c,S*R),(40,40,40));d=ImageDraw.Draw(W)
     # жұп кадрлар (алды, арты) бірінің астында бірі

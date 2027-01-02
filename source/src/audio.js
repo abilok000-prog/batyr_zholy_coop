@@ -35,14 +35,12 @@ const SND=(()=>{
     return new Promise((ok,no)=>{const p=ctx.decodeAudioData(a.buffer,ok,no);if(p&&p.catch)p.catch(()=>{})});
   }
   function load(){
-    const jobs=[];
-    for(const name in data){
-      bufs[name]=[];
-      for(const b of data[name].b){
-        try{jobs.push(decode(b).then(buf=>bufs[name].push(buf)).catch(fail))}catch(e){fail(e)}
-      }
-    }
-    loading=Promise.all(jobs);
+    // бәрін бірден ашсақ, алғашқы түртуде ойын тұрып қалады: алтау-алтаудан
+    const todo=[],nap=ms=>new Promise(ok=>setTimeout(ok,ms));
+    for(const name in data){bufs[name]=[];for(const b of data[name].b)todo.push([name,b])}
+    todo.sort((a,b)=>(b[0]==='click')-(a[0]==='click'));
+    const one=async([name,b])=>{try{const buf=await Promise.race([decode(b),nap(2500)]);if(buf)bufs[name].push(buf)}catch(e){fail(e)}};
+    loading=(async()=>{while(todo.length){await Promise.all(todo.splice(0,6).map(one));await nap(8)}})();
   }
   // тек пайдаланушы қимылынан шақырылады
   function unlock(){

@@ -24,6 +24,9 @@ export const face=(from,to)=>Math.atan2(to.x-from.x,to.z-from.z);
 /* ---------- жердегі белгілер, толқын, оқтар ---------- */
 export function disc(r,color,opacity){const m=new THREE.Mesh(new THREE.CircleGeometry(r,40),new THREE.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false}));m.rotation.x=-Math.PI/2;scene.add(m);return m}
 function ring(color){const m=new THREE.Mesh(new THREE.RingGeometry(.9,1,48),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.9,depthWrite:false,side:THREE.DoubleSide}));m.rotation.x=-Math.PI/2;scene.add(m);return m}
+// алаңда шығатын жалпақ белгілердің үлгілері: main.js ойын басталмай тұрып шейдерлерін жинап қояды
+export const markSamples=()=>{const stone=new THREE.Mesh(new THREE.IcosahedronGeometry(.05,0),new THREE.MeshLambertMaterial({flatShading:true}));stone.castShadow=true;stone.frustumCulled=false;
+  return [stone,...[disc(.01,0xffffff,.01),ring(0xffffff),glowBall(0xffffff,.01)].map(m=>{scene.remove(m);m.visible=false;return m})]};
 export function drop(o){if(!o)return;scene.remove(o);o.geometry?.dispose();o.material?.dispose()}
 // line:[x2,z2] — жолақ белгі (сүзе жүгіру); claw — тырнақ/тіс соққысы (жер сілкінбейді); pool:{life,r} — орнында у не от қалады; own — жалмауыз есеңгіресе жойылады
 export function warn(G,x,z,r,delay,dmg,{color=0xff3a30,wave=0,rock=false,line=null,claw=false,pool=null,own=false,quiet=false}={}){

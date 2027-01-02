@@ -27,7 +27,7 @@ async def main():
    async with async_playwright() as pw:
     b=await pw.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
     pg=await b.new_page(viewport={'width':300,'height':300});pg.on('pageerror',lambda e:print('ERR',e));pg.on('console',lambda m:print('LOG',m.text[:300]) if m.type=='error' else None)
-    await pg.add_init_script("window.requestAnimationFrame=f=>0");await pg.goto('file://'+str(f));await pg.wait_for_function('window.__game',timeout=60000)
+    await pg.add_init_script("window.requestAnimationFrame=f=>0");await pg.goto('file://'+str(f));await pg.wait_for_function('window.__game',polling=50,timeout=60000)
     u=await pg.evaluate(JS,[ARM,SC,YAW,COLS,EVERY,KIND]);open(OUT,'wb').write(base64.b64decode(u.split(',')[1]));await b.close()
   finally:f.unlink()
 asyncio.run(main())

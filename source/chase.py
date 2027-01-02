@@ -26,7 +26,7 @@ async def main():
     draw=len(sys.argv)>2
     pg=await b.new_page(viewport={'width':480,'height':300} if draw else {'width':320,'height':200}); pg.on('pageerror',lambda e:print('ERR',e))
     await pg.add_init_script("window.requestAnimationFrame=f=>0")
-    await pg.goto('file://'+sys.argv[1]); await pg.wait_for_function('window.__game',timeout=60000)
+    await pg.goto('file://'+sys.argv[1]); await pg.wait_for_function('window.__game',polling=50,timeout=60000)
     for i in ([int(sys.argv[3])] if len(sys.argv)>3 else range(5)):
       n,o,ims=await pg.evaluate(JS,[i,draw]); print(n); [print('  ',k,v) for k,v in o.items()]
       if draw:

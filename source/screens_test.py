@@ -16,7 +16,7 @@ async def page(b,w,h,touch=False,seed=True,cloud=False):
     q=open(D+'/src/q.js').read().split('"Физика":[')[1].split('"\n]')[0].split('",\n');qs=[x.strip().strip('"').split('|')[0] for x in q[:4]]
     import json
     await pg.add_init_script("window.requestAnimationFrame=f=>0;"+(SEED.replace('BANKQ',json.dumps([{'s':'Физика','q':x} for x in qs],ensure_ascii=False)) if seed else '')+(';'+CLOUD if cloud else ''))
-    await pg.goto(U);await pg.wait_for_function('window.__game',timeout=60000);return c,pg
+    await pg.goto(U);await pg.wait_for_function('window.__game',polling=50,timeout=60000);return c,pg
 async def shot(pg,n,steps=30):
     await pg.evaluate("n=>{for(let i=0;i<n;i++)__game.frame(1/30,i===n-1)}",steps);await pg.wait_for_timeout(700);await pg.screenshot(path=OUT+n+'.png')
 CLIP='''()=>{const o=[];for(const e of document.querySelectorAll('#ui button,#ui h1,#ui h2,#ui p,#ui .subject .name,#ui b,#ui input')){const r=e.getBoundingClientRect();if(!r.width||getComputedStyle(e).visibility==='hidden')continue;
@@ -54,7 +54,7 @@ async def first(b):
     # ойын: бірінші жалмауызды жеңіп, бетті қайта ашу
     await pg.get_by_text('Химия',exact=True).click();await pg.locator('.launch .cta').click()
     await pg.evaluate("()=>{const G=__game.G;for(let i=0;i<4;i++)PROFILE.track('answer',{ok:i<3,subject:G.subject,q:BANK[G.subject][i]});G.boss.dead=true;G.events.push({type:'bossDead'});__game.step(1/30);document.querySelector('.card').click();for(let i=0;i<130;i++)__game.step(1/30)}")
-    await pg.reload();await pg.wait_for_function('window.__game',timeout=60000)
+    await pg.reload();await pg.wait_for_function('window.__game',polling=50,timeout=60000)
     r=await pg.evaluate("()=>[PROFILE.data.name,PROFILE.data.xp,PROFILE.data.stage,PROFILE.data.notes.length,document.querySelector('.launch .cta').textContent,document.querySelector('.where').textContent]")
     # пернетақта: Esc, Tab, кідіріс
     await pg.locator('.launch .cta').click();await pg.evaluate("()=>__game.frame(1/30,false)");s0=await pg.evaluate("()=>[__game.G.mode,__game.G.bossIndex,__game.G.boss.index]")
@@ -66,12 +66,12 @@ async def first(b):
     # localStorage жабық
     c=await b.new_context(viewport={'width':1366,'height':768});pg=await c.new_page();er=[];pg.on('pageerror',lambda e:er.append(str(e)))
     await pg.add_init_script("window.requestAnimationFrame=f=>0;Object.defineProperty(window,'localStorage',{get(){throw new Error('жабық')}})")
-    await pg.goto(U);await pg.wait_for_function('window.__game',timeout=60000);await pg.evaluate("()=>{PROFILE.data.name='А';PROFILE.save();SCREENS.profile()}")
+    await pg.goto(U);await pg.wait_for_function('window.__game',polling=50,timeout=60000);await pg.evaluate("()=>{PROFILE.data.name='А';PROFILE.save();SCREENS.profile()}")
     print('localStorage жоқ: errs',er);await c.close()
     # бүлінген дерек
     c=await b.new_context(viewport={'width':1366,'height':768});pg=await c.new_page();er=[];pg.on('pageerror',lambda e:er.append(str(e)))
     await pg.add_init_script("window.requestAnimationFrame=f=>0;localStorage.setItem('batyr-profile-v1',JSON.stringify({v:1,name:{},look:5,xp:'aa',stage:[9],stats:{'Физика':'x'},medals:null,notes:[null,{s:'Физика',q:'жоқ'}],quests:{list:[1,2,3],seq:'a'},bosses:{'Физика':{}},arm:7}))")
-    await pg.goto(U);await pg.wait_for_function('window.__game',timeout=60000)
+    await pg.goto(U);await pg.wait_for_function('window.__game',polling=50,timeout=60000)
     print('бүлінген дерек:',await pg.evaluate("()=>{SCREENS.profile('stats');SCREENS.profile('arm');return PROFILE.data.quests.list.length}"),'errs',er);await c.close()
 async def cloud(b):
     c,pg=await page(b,1366,768,cloud=True);ev=pg.evaluate
@@ -129,7 +129,7 @@ async def rating(b,tag,w,h,touch):
     await ev("()=>SCREENS.profile('stats')");await s('profile_group')
     await ev("()=>{document.querySelector('.sheet-body').scrollTop=99999}");await s('profile_share')
     before=await ev("()=>[PROFILE.data.group,PROFILE.data.share,JSON.parse(localStorage.getItem('batyr-profile-v1')).group]");await pg.wait_for_timeout(1500)
-    await pg.reload();await pg.wait_for_function('window.__game',timeout=60000)
+    await pg.reload();await pg.wait_for_function('window.__game',polling=50,timeout=60000)
     print('қайта ашу алдында',before,'кейін',await ev("()=>[PROFILE.data.group,PROFILE.data.share]"))
     print(tag,'рейтинг [пьедестал,жол,бекітілген,хабар]',out,'\n сұрыптау',sorts,'\n пән',sub,'артқа',back,'\n қоқыс',x,'\n сынып',g,'жазу',w0,wr,'қайта ашқанда',await ev("()=>PROFILE.data.group"),'\n сыймағаны',bad,'errs',pg.errs[:4]);await c.close()
 async def slow(b):

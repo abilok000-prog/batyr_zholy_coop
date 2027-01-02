@@ -9,7 +9,7 @@ import {FX,shake,dist,face,drop,dropMark,dropZone,warn,shoot,hurtHero,makeEnemy,
 import * as FAT from './fatality.js';
 const sfx=(n,p)=>UI.sfx(n,p);
 // жалмауыздың өз дауысы: roar, atk, hurt, idle, die
-const cry=(b,n,vol=1)=>{b.voxT=rnd(2.6,4.6);sfx('b'+b.index+n,{x:b.x,z:b.z,vol})};
+const cry=(b,n,vol=1)=>{b.voxT=rnd(5,9);sfx('b'+b.index+n,{x:b.x,z:b.z,vol})};
 export const BOSSES=[
   {key:'zhez',name:'Жезтырнақ',hp:140,dmg:11},
   {key:'mystan',name:'Мыстан кемпір',hp:160,dmg:15},
@@ -190,7 +190,7 @@ function choose(G,b,light){
   let c=b.force?L:L.filter(([,m])=>d>=m.d[0]&&d<=m.d[1]); if(!c.length)return false;
   b.farT=away?rnd(1.8,2.8)*(b.phase>1?.75:1):Math.max(b.farT,.7);
   let r=Math.random()*c.reduce((s,[,m])=>s+m.w,0),p=c[0];for(const e of c)if((r-=e[1].w)<=0){p=e;break}
-  b.k=(b.phase>1?.74:.84)*(b.rage>0?.94:1); b.pw=light||b.state==='shield'&&!(b.rage>0)?.68:b.rage>0?1.25:1.08; b.pw*=Math.max(.6,1-.13*tries[b.index]); b.last=p[0]; b.slide=null; p[1].go(G,b,h); if(Math.random()<.8)cry(b,'atk'); return true;
+  b.k=(b.phase>1?.74:.84)*(b.rage>0?.94:1); b.pw=light||b.state==='shield'&&!(b.rage>0)?.68:b.rage>0?1.25:1.08; b.pw*=Math.max(.6,1-.13*tries[b.index]); b.last=p[0]; b.slide=null; p[1].go(G,b,h); if(Math.random()<.5)cry(b,'atk'); return true;
 }
 
 /* ---------- соққыға жауап ---------- */
@@ -203,7 +203,7 @@ export function hurtBoss(G,dmg,heavy,fx,fz,{push:pk=1,hold=0,dot=false}={}){
   if(b.state!=='open'){const r=b.index===4?5.5:b.height*.5;VX.metalHit(b.x+Math.sin(q)*r,1.8,b.z+Math.cos(q)*r);b.shHit=1;a.jolt(fx,fz,Math.min(1,dmg/11)*.25);if(b.shSnd<=0){b.shSnd=.16;sfx('shield',{x:b.x,z:b.z,vol:Math.min(1,.45+dmg/20)})}return}
   const w=heavy?1:Math.min(1,dmg/11);if(!dot)streak(G);
   const d=Math.min(dmg,Math.ceil(b.maxHp*cap())-b.winDmg,b.hp);
-  b.hp-=d;b.winDmg+=d;if(!dot&&w>.6)a.flash=.1;if(b.hp>0&&(heavy||Math.random()<.45*w))cry(b,'hurt'); FX.text(b.x+rnd(-.6,.6),b.height*.85+b.y,b.z,String(d),heavy?'crit':'');
+  b.hp-=d;b.winDmg+=d;if(!dot&&w>.6)a.flash=.1;if(b.hp>0&&(heavy||Math.random()<.3*w))cry(b,'hurt'); FX.text(b.x+rnd(-.6,.6),b.height*.85+b.y,b.z,String(d),heavy?'crit':'');
   if(!dot){VX.metalHit(b.x+Math.sin(q)*b.radius+rnd(-.5,.5),rnd(1.2,b.height*.55)+b.y,b.z+Math.cos(q)*b.radius,C.hurt); sfx(b.index===2?'hitmetal':b.index===1?'hitbone':'hitflesh')}
   // дене соққы бағытына қарай серпіледі, ауыр соққыда шегінеді
   if(!dot){a.jolt(fx,fz,heavy?1.6+Math.min(1,dmg/40):.8*w);if(b.index<4)squash(a,heavy?.09:.035*w); b.pain+=heavy?2:w; b.flinch+=w; if(hold)b.hold=hold*.6;

@@ -124,6 +124,7 @@ function tick(now) {
   if (frameMs > [30, 40, 52][level] && now - levelAt > 1500) { level++; levelAt = now; frameMs = 18; }
   if (frameMs < 17.4 && level && !raised && now - levelAt > 8000) { level--; levelAt = now; raised = true; }
 
+  if (globalThis.ZHOL3D_HOLD) return; // соседняя игра греет видеокарту: копирование холста ждало бы её целую секунду
   const { r, cv } = gl;
   if (cv.width !== needW || cv.height !== needH) r.setSize(needW, needH, false);
 

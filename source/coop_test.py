@@ -44,7 +44,7 @@ async def run(kind,br):
   ext=[]; c.on('request',lambda r:ext.append(r.url) if not r.url.startswith(('file:','data:','blob:',f'http://localhost:{PORT}/')) else None)
   async def page(name):
     p=await c.new_page(); p.on('pageerror',lambda e:errs.append(name+': '+str(e))); p.on('console',lambda m:errs.append(name+': '+m.text) if m.type=='error' else None)
-    await p.goto(url); await p.wait_for_function('window.__game',timeout=90000)
+    await p.goto(url); await p.wait_for_function('window.__game',polling=50,timeout=90000)
     await p.evaluate("n=>{PROFILE.data.name=n;PROFILE.data.asked=true;PROFILE.data.look={coat:n==='Айдана'?'red':'blue'};UI.showMenu()}",name); await p.evaluate(STEP,[2,False]); return p
   H=await page('Айдана'); Q=await page('Бекзат'); d=Duo(H,Q); h=H.evaluate; q=Q.evaluate
   try:

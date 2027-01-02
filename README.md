@@ -38,4 +38,6 @@ python3 site3d/model/kids.py                              # модельді қ�
 Web Service → Public Git Repository → осы репоның сілтемесі. Build: `npm ci --omit=dev`, Start: `node server.js`, Health check: `/health`.
 
 ## Ресурстар
-3D модельдер мен анимациялар: Quaternius, KayKit; дыбыстар: Kenney (барлығы CC0).
+3D модельдер мен анимациялар: Quaternius, KayKit; соққы мен заттардың дыбыстары: Kenney (барлығы CC0).
+
+Жалмауыздардың, жаулардың және батырдың дауыстары — нағыз жазбалар (`source/snd_voices.py` ішінде әрқайсысының сілтемесі бар): BigSoundBank, Joseph Sardin (CC0); OpenGameArt (CC0); National Park Service, Йеллоустон мен Эверглейдс саябақтары (қоғамдық игілік).

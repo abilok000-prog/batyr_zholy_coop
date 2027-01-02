@@ -7,7 +7,7 @@ async def main():
     await c.add_init_script("window.requestAnimationFrame=f=>0")
     async def page(name):
       pg=await c.new_page(); pg.on('pageerror',lambda e:errs.append(name+': '+str(e))); pg.on('console',lambda m:errs.append(name+': '+m.text) if m.type=='error' else None)
-      await pg.goto(FILE); await pg.wait_for_function('window.__game',timeout=90000)
+      await pg.goto(FILE); await pg.wait_for_function('window.__game',polling=50,timeout=90000)
       await pg.evaluate("n=>{PROFILE.data.name=n;PROFILE.data.asked=true;UI.showMenu()}",name); await pg.evaluate(STEP,[2,False]); return pg
     H=await page('Айдана'); Q=await page('Бекзат'); d=Duo(H,Q); h=H.evaluate; q=Q.evaluate
     await H.get_by_text('Достармен ойнау').click(); await H.get_by_text('Топ құру',exact=True).click(); await d.go(400,lambda:h("()=>!!document.querySelector('.coop-big')"))

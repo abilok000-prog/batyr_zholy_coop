@@ -8,7 +8,7 @@ async def main():
     b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
     pg=await b.new_page(viewport={'width':960,'height':540}); pg.on('pageerror',lambda e:print('ERR',e))
     await pg.add_init_script("window.requestAnimationFrame=f=>0")
-    await pg.goto('file:///tmp/g6/game.html'); await pg.wait_for_function('window.__game',timeout=60000)
+    await pg.goto('file:///tmp/g6/game.html'); await pg.wait_for_function('window.__game',polling=50,timeout=60000)
     await pg.evaluate("()=>{__game.newGame('Физика');document.querySelector('.tut')?.remove()}")
     ims=[]
     for k in range(8):

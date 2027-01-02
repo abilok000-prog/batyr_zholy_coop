@@ -86,7 +86,7 @@ async def newpage(b,w,h,touch,lang,cloud=True):
     q=pathlib.Path(D,'src/q.js').read_text().split('"Физика":[')[1].split('"\n]')[0].split('",\n')
     notes=[{'s':'Физика','q':x.strip().strip('"').split('|')[0]} for x in q[:4]]
     await pg.add_init_script("window.requestAnimationFrame=f=>0;"+(f"localStorage.getItem('batyr-lang-v1')||localStorage.setItem('batyr-lang-v1','{lang}');" if lang else '')+SEED.replace('NOTES',json.dumps(notes,ensure_ascii=False))+';'+(CLOUD if cloud else ''))
-    await pg.goto(U);await pg.wait_for_function('window.__game',timeout=60000);return c,pg
+    await pg.goto(U);await pg.wait_for_function('window.__game',polling=50,timeout=60000);return c,pg
 async def tour(b,lang,tag,w,h,touch):
     c,pg=await newpage(b,w,h,touch,lang);ev=pg.evaluate;left={};cut={};n=0
     async def s(name,k=30,keep=False,objects=()):
@@ -149,7 +149,7 @@ async def questions(b):
     print('ойынға оралды',await ev("()=>[__game.G.mode,document.querySelector('.gatehint').textContent]"))
     # бірлескен ойын: сұрақ түпнұсқамен келеді, әркім өз тілінде көреді
     print('аударма түпнұсқа бойынша',await ev("()=>{const raw=BANK['Физика'][0],t=LANG.q(raw);return raw.split('|').map(t)}"))
-    await pg.reload();await pg.wait_for_function('window.__game',timeout=60000)
+    await pg.reload();await pg.wait_for_function('window.__game',polling=50,timeout=60000)
     print('қайта ашқанда',await ev(state),'қате',pg.errs[:4]);await c.close()
 async def main(what):
     from playwright.async_api import async_playwright

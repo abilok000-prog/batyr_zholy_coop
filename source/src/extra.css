@@ -9,3 +9,7 @@
 #loading{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#a7c8ee,#f3d2bd);color:var(--ink);font:800 24px var(--font);z-index:9}
 @media(max-height:500px){.gatehint{top:calc(68px + env(safe-area-inset-top,0px));font-size:13px}}
 @media(max-width:600px) and (orientation:portrait){.gatehint{top:calc(118px + env(safe-area-inset-top,0px));font-size:14px}}
+/* ойын алдындағы дайындық пердесі (main.js, ready) */
+.prep{position:fixed;inset:0;z-index:20;display:grid;place-content:center;justify-items:center;gap:18px;background:linear-gradient(#a7c8ee,#f3d2bd);color:var(--ink);font:800 24px var(--font);text-align:center}
+.prep i{display:block;width:min(260px,62vw);height:12px;border-radius:99px;background:rgba(255,255,255,.55);overflow:hidden}
+.prep u{display:block;height:100%;border-radius:99px;background:var(--sun,#ffc21a);transform:scaleX(.04);transform-origin:0 50%;transition:transform .2s}

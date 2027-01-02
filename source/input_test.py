@@ -7,7 +7,7 @@ async def one(b,name,w,h,touch):
     c=await b.new_context(viewport={'width':w,'height':h},has_touch=touch,is_mobile=touch); pg=await c.new_page(); errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e)))
     await pg.add_init_script("window.requestAnimationFrame=f=>0")
-    await pg.goto(U); await pg.wait_for_function('window.__game',timeout=60000)
+    await pg.goto(U); await pg.wait_for_function('window.__game',polling=50,timeout=60000)
     run=lambda n,d=False:pg.evaluate("([n,d])=>{for(let i=0;i<n;i++)__game.frame(1/30,false);if(d)__game.frame(1/30,true)}",[n,d])
     st=lambda:pg.evaluate("()=>{const G=__game.G,h=G.hero;return {mode:G.mode,x:+h.x.toFixed(2),z:+h.z.toFixed(2),act:h.act,spell:G.input.spell,mana:h.mana|0,yaw:+__game.cam.yaw.toFixed(2)}}")
     await run(3,True); await pg.screenshot(path=f'in_{name}_menu.png')
